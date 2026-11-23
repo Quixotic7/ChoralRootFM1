@@ -8917,3 +8917,12 @@ dcbb9ea1...da97, MKE-P37 4a583f33...0ed0 / b7164d88...c529); MANUAL.md's first l
 0.46-smk37. The FM-1 and the SMK-37 play as 0.45 (sizes as 0.45's: FM-1 XIP 572,364, SMK-37 572,880, Elite 572,896 of
 573,440). Both boards built twice (build.sh --release and hub_build.sh) to the same SHA256SUMS.
 `CR_VERSION=0.46 sh tests/run_all.sh`.
+
+## 2026-11-28
+
+3y325. **Issue 65: each drum's Filter and Drive reach the drums.** Reported by cpalin1234-eng (with the fix): since 0.41
+(3y304) cu_beat_post's copy of the Mix pages' values had no braces, so only Level ran in the loop; Filter and Drive were
+copied once with i == 3, one byte past crd_flt / crd_drv, and the drums kept Filter 127 and Drive 0 whatever the knobs
+said. The loop braced; tests/cr_backup_test.c checks the three values reach crd_lvl / crd_flt / crd_drv (it fails
+without the braces). A build of the firmware with -Wmisleading-indentation alone (the tests build with -w) finds no
+other such loop.

@@ -1280,6 +1280,10 @@ int main(void)
                   cs.dr_drv[1] == 127 && cs.dr_drv[2] == 5,
                   "session: each drum's Chorus, Delay, Reverb, Level, Filter and Drive round-trip (version 3; the Delay in "
                   "0.40's send byte)");
+            cu_beat_post(1);                           /* issue 65: the Mix pages' Filter and Drive reach the drums */
+            CHECK(!crd_flt[0] && crd_flt[1] == 127 && crd_flt[2] == 64 && !crd_drv[0] && crd_drv[1] == 127 &&
+                  crd_drv[2] == 5 && !crd_lvl[0] && crd_lvl[1] == 100 && crd_lvl[2] == 127,
+                  "each drum's Level, Filter and Drive reach the drums (issue 65)");
             x.drum.ver = 2;                            /* a record of 3y303 (version 2): its pad 0 */
             x.drum.flt[0] = x.drum.flt[1] = x.drum.flt[2] = 0; x.drum.drv[0] = x.drum.drv[1] = x.drum.drv[2] = 0;
             cs.dr_flt[1] = 3; cs.dr_drv[0] = 9;

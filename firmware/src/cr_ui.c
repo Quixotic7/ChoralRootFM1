@@ -3151,10 +3151,11 @@ static void cu_beat_post(int force)
     crd_rand = (uint8_t)(cs.dr_chaos * 2u);
     for (i = 0; i < 9u; i++)
         crd_fx[i / 3u][i % 3u] = cs.dr_fx[i / 3u][i % 3u];
-    for (i = 0; i < 3u; i++)
+    for (i = 0; i < 3u; i++) {                   /* (issue 65: 0.41..0.46 had no braces: Filter and Drive went to [3]) */
         crd_lvl[i] = cs.dr_lvl[i];
         crd_flt[i] = cs.dr_flt[i];
         crd_drv[i] = cs.dr_drv[i];
+    }
     crd_beat_dens(cs.dr_dens);
     if (drums)
         drums = crd_kit_load(cs.dr_kit) && crd_beat_blend(cs.dr_x * 2u, cs.dr_y * 2u);
