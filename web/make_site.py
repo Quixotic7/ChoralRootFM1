@@ -4,12 +4,11 @@
 """Make the site (GitHub Pages):
 
   index.html, site.css, img/,  the landing page and the manual: web/site/** copied, {{VERSION}} {{PKG}}
-  InterTight.woff2, OFL.txt    {{PKG_URL}} {{PRODUCT}} {{NEWS}} {{LAYOUT}} {{EMU_NOTE}} {{SMK}} filled in index.html (an
+  InterTight.woff2, OFL.txt    {{PKG_URL}} {{PRODUCT}} {{NEWS}} {{LAYOUT}} {{SMK}} filled in index.html (an
                               unknown {{...}} fails); {{NEWS}} is "New in VER": the version's bullets from
                               web/releases.json. When VERSION is a beta ("beta": true), the landing page and the
                               installer's own lines name the newest stable version offered (front()); the beta is in
-                              the installer's list only, behind "Show beta releases". {{EMU_NOTE}}: a line saying the
-                              browser emulator runs a beta when its version.txt says so (emu_line())
+                              the installer's list only, behind "Show beta releases"
   firmware/choralroot-X.Y.fwsc the packages: the current version's (PKG) and every other version of
                               web/releases.json found in the packages folder, each checked against the sha256
                               in releases.json; for a version that lists sha256_1core, its single-core package
@@ -23,8 +22,8 @@
                               (fm1backup.js, fm1sounds.js, fm1prog.js, fm1manager.js and the packs of web/packs inlined; ?sim=1
                               runs it against a simulated FM-1)
   webapp/installer/packs/     web/packs/*.json (the packs as files, to download)
-  emu/                        "Try it in the browser": build/emu-web/* (made by sh tools/emu/web/build_web.sh;
-                              EMU_DIR or a 4th argument overrides; missing: a warning, the site is made without it)
+  emu/index.html              where the browser emulator was (until 3y327): sends its visitors to RemoteFM1 (REMOTE_FM1),
+                              as webapp/smk37/emu/index.html does
   webapp/layout/              the layout viewer (docs/LAYOUT-TOOL.md): layout.html as index.html (fm1sketch.js, fm1layout.js
                               inlined) beside build/layout-web/crlayout.js and crlayout.wasm (made by
                               sh tools/layout/build_layout.sh; LAYOUT_DIR overrides; missing: a warning, the site is
@@ -39,12 +38,10 @@
                               CR_SMK_PACKAGES_DIR; build/release-smk37 when it exists) holds them; a local build skips
                               a version whose files are not all there, --require-all stops. No version offered: no
                               SMK page (a line says so) and no {{SMK}} cell
-  webapp/smk37/emu/           the SMK-37 browser emulator beside it: build/emu-web-smk37/* (sh tools/emu/web/build_web.sh;
-                              SMK_EMU_DIR overrides; missing: a warning, the page is made without it and without the
-                              link to it: smk37.html's <!--EMU--> is empty); linked from the SMK page
+  webapp/smk37/emu/index.html where the SMK-37 browser emulator was: to RemoteFM1 (with the SMK page only)
   src/                        not touched
 
-  web/make_site.py build/choralroot.fwsc VERSION OUT_DIR [EMU_DIR]     (or build/choralroot-X.Y.fwsc X.Y)
+  web/make_site.py build/choralroot.fwsc VERSION OUT_DIR     (or build/choralroot-X.Y.fwsc X.Y)
                    [--packages DIR] [--smk-packages DIR] [--require-all]
 
 The other versions: --packages DIR (or CR_PACKAGES_DIR; build/scratch/packages when it exists) holds their
@@ -79,6 +76,7 @@ SMK_MODELS = {"pro": ("SMK-37 Pro", ""), "elite": ("SMK-37 Elite", "-elite"), "m
 # model name its packages carry, the file name's suffix (tools/build.py: choralroot-X.Y-smk37[-elite|-mke][-1core].fwsc)
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
           "November", "December")
+REMOTE_FM1 = "https://remotefm1.com/?fw=choralroot"     # ChoralRoot in the browser (the FM-1 build)
 BLOCKS, BLK, KEEP = 20, 0x30, 0x2F
 
 
@@ -102,6 +100,21 @@ def fill(fills):
         raise SystemExit(f"{SITE / 'index.html'}: unknown placeholder(s) {', '.join(left)}; "
                          f"make_site.py fills {', '.join('{{' + k + '}}' for k in fills)}")
     return text
+
+
+def to_remote_fm1(folder):
+    """FOLDER/index.html: a page that sends its visitor to RemoteFM1 (the browser emulators' old addresses are linked
+    from the Hub, issues, release notes). Anything else in FOLDER, an emulator an earlier build left, goes"""
+    if folder.is_dir():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    (folder / "index.html").write_text(
+        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1"><title>ChoralRoot on RemoteFM1</title>\n'
+        f'<link rel="canonical" href="{REMOTE_FM1}"><meta http-equiv="refresh" content="0; url={REMOTE_FM1}">\n'
+        f'<script>location.replace("{REMOTE_FM1}")</script></head>\n'
+        f'<body><p>ChoralRoot plays in the browser on RemoteFM1 now: <a href="{REMOTE_FM1}">{REMOTE_FM1}</a></p></body></html>\n',
+        encoding="utf-8")
 
 
 def landing(out, index):
@@ -272,26 +285,6 @@ def front(offered, version):
     return next((r["version"] for r, _ in offered if not r.get("beta")), version)
 
 
-def emu_version(emu):
-    """the version the browser emulator in EMU runs: its version.txt (tools/emu/web/build_web.sh writes the firmware's
-    "ChoralRoot X.Y"), None when there is no such file"""
-    f = Path(emu) / "version.txt"
-    m = re.fullmatch(r"ChoralRoot\s+(\S+)", f.read_text(encoding="utf-8").strip()) if f.is_file() else None
-    return m.group(1) if m else None
-
-
-def emu_line(data, offered, emu):
-    """{{EMU_NOTE}}: one short line under "Try it first" when the emulator runs a beta (the owner, 2026-10-14: nothing
-    on the page may suggest the beta is what the installer writes), else nothing"""
-    v = emu_version(emu)
-    entry = next((r for r in data["releases"] if r["version"] == v), None)
-    if not v or not (re.search(r"-beta\d+$", v) or (entry and entry.get("beta"))):
-        return ""
-    stable = next((r["version"] for r, _ in offered if not r.get("beta")), None)
-    tail = f" (the installer's default is {html_escape(stable)})" if stable and stable != v else ""
-    return f'<p class="note note-beta">It runs ChoralRoot {html_escape(v)}, a beta{tail}.</p>'
-
-
 def news_html(data, offered, version):
     """the landing page's 'New in X': the current version's bullets, the links to its notes, the older versions.
     A beta (releases.json "beta": true) is opt-in in the installer: the landing page tells of the newest stable one"""
@@ -398,16 +391,10 @@ def smk_collect(smk, require_all):
     return data, out, notes
 
 
-SMK_EMU_LINK = ('<p class="small"><b><a href="emu/">Try it in the browser first</a></b>: the SMK-37 build in an emulator '
-                '(the panel with the mouse or the computer keyboard; no keyboard needed).</p>')
-
-
-def smk_site(out, collected, emu=None):
-    """webapp/smk37/index.html, webapp/smk37/emu/ and firmware/smk37/ (see the top) from smk_collect's answer; -> the
-    line to print"""
+def smk_site(out, collected):
+    """webapp/smk37/ (the page, emu/index.html) and firmware/smk37/ (see the top) from smk_collect's answer; -> the line
+    to print"""
     data, offered, notes = collected
-    emu = Path(emu or os.environ.get("SMK_EMU_DIR") or HERE.parent / "build" / "emu-web-smk37")
-    has_emu = (emu / "index.html").is_file() and (emu / "choralroot-smk37.wasm").is_file()
     for line in notes:
         print(line)
     fw, inst = out / "firmware" / "smk37", out / "webapp" / "smk37"
@@ -452,34 +439,24 @@ def smk_site(out, collected, emu=None):
         '<a href="../LICENSE">LICENSE</a>, <a href="../LICENSING.md">LICENSING.md</a>, <a href="../LICENSES/">LICENSES/</a>; '
         'the source of each version is the repository at its tag.</p><ul>' + "".join(rows) + "</ul>\n", encoding="utf-8")
     html = (HERE / "smk37.html").read_text(encoding="utf-8")
-    for mark in ("/*LIB*/", "/*META*/", "<!--EMU-->"):
+    for mark in ("/*LIB*/", "/*META*/"):
         if html.count(mark) != 1:
             raise SystemExit(f"smk37.html must contain {mark} once; update make_site.py")
     lib = "\n".join(strip_module((HERE / n).read_text(encoding="utf-8")) for n in SMK_LIB)
     meta = json.dumps({"repo": data["repo"], "releases": rels}, ensure_ascii=False,
                       separators=(",", ":")).replace("</", "<\\/")
-    page = html.replace("/*LIB*/", lib).replace("/*META*/", meta).replace("<!--EMU-->", SMK_EMU_LINK if has_emu else "")
+    page = html.replace("/*LIB*/", lib).replace("/*META*/", meta)
     (inst / "index.html").write_text(page, encoding="utf-8")
-    if has_emu:
-        (inst / "emu").mkdir(exist_ok=True)
-        emu_files = sorted(f.name for f in emu.iterdir() if f.is_file() and not f.name.startswith("."))
-        for n in emu_files:
-            shutil.copy(emu / n, inst / "emu" / n)
-        emu_note = f"webapp/smk37/emu/ ({', '.join(emu_files)})"
-    else:
-        emu_note = "no webapp/smk37/emu/"
-        print(f"warning: {emu}/index.html or choralroot-smk37.wasm missing: the SMK page is made without its emulator "
-              "(sh tools/emu/web/build_web.sh builds it)", file=sys.stderr)
+    to_remote_fm1(inst / "emu")
     return (f"webapp/smk37/index.html ({len(page)} B, " + ", ".join(r["version"] for r, _ in offered) +
-            f"), firmware/smk37/ ({len(sums)} packages, SHA256SUMS, index.html), {emu_note}")
+            f"), firmware/smk37/ ({len(sums)} packages, SHA256SUMS, index.html), webapp/smk37/emu/ (to RemoteFM1)")
 
 
 SMK_LIB = ("fm1pkg.js", "fm1ota.js", "fm1backup.js")
 
 
-def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_packages=None):
+def main(pkg, version, out, packages=None, require_all=False, smk_packages=None):
     pkg, out = Path(pkg), Path(out)
-    emu = Path(emu or os.environ.get("EMU_DIR") or HERE.parent / "build" / "emu-web")
     lay = Path(os.environ.get("LAYOUT_DIR") or HERE.parent / "build" / "layout-web")
     has_lay = all((lay / n).is_file() for n in LAYOUT_FILES)
     if packages is None:
@@ -514,8 +491,7 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
             raise SystemExit(f"index_pkg.html must contain {mark} once; update make_site.py")
     index = fill({"VERSION": shown, "PKG": name, "PKG_URL": "firmware/" + name, "PRODUCT": product,
                   "NEWS": news_html(data, offered, version), "LAYOUT": LAYOUT_LINK if has_lay else "",
-                  "SMK": SMK_LINK if smk[1] else "",
-                  "EMU_NOTE": emu_line(data, offered, emu) if (emu / "index.html").is_file() else ""})
+                  "SMK": SMK_LINK if smk[1] else ""})
     html = html.replace("/*LIB*/", lib).replace("/*META*/", meta)
     inst, fw = out / "webapp" / "installer", out / "firmware"
     for d in (inst, fw):
@@ -553,17 +529,7 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
     for doc in ("LICENSE", "LICENSING.md"):
         shutil.copy(HERE.parent / doc, fw / doc)
     site = landing(out, index)
-    if (emu / "index.html").is_file():
-        (out / "emu").mkdir(exist_ok=True)
-        emu_files = sorted(f.name for f in emu.iterdir() if f.is_file() and not f.name.startswith("."))
-        for n in emu_files:
-            shutil.copy(emu / n, out / "emu" / n)
-        emu_note = f"emu/ ({', '.join(emu_files)})"
-    else:
-        emu_note = "no emu/"
-        print(f"warning: {emu}/index.html missing: the site is made without the browser emulator (emu/), so the "
-              "landing page's 'Try it in the browser' link has no target; build it with sh tools/emu/web/build_web.sh",
-              file=sys.stderr)
+    to_remote_fm1(out / "emu")
     if has_lay:
         (out / "webapp" / "layout").mkdir(parents=True, exist_ok=True)
         lay_html = layout_page()
@@ -585,7 +551,7 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
                       + (f" + {pkg_name_1core(r['version'])} ({len(one[r['version']])} B)" if r["version"] in one else "")
                       for r, raw in offered)
           + f", firmware/index.html, firmware/SHA256SUMS, firmware/LICENSE, firmware/LICENSING.md, "
-          f"firmware/LICENSES/ ({len(names)} texts + index.html); {emu_note}; {lay_note}; {smk_note}")
+          f"firmware/LICENSES/ ({len(names)} texts + index.html); emu/ (to RemoteFM1); {lay_note}; {smk_note}")
 
 
 if __name__ == "__main__":
@@ -593,7 +559,6 @@ if __name__ == "__main__":
     ap.add_argument("pkg", help="the current version's package (build/choralroot.fwsc, or the release's file)")
     ap.add_argument("version", help="its version, e.g. 0.19")
     ap.add_argument("out", help="the folder the site is written to")
-    ap.add_argument("emu", nargs="?", help="the browser emulator's folder (default: EMU_DIR, build/emu-web)")
     ap.add_argument("--packages", metavar="DIR", help="the folder with the other versions' choralroot-X.Y.fwsc "
                     "(default: CR_PACKAGES_DIR, else build/scratch/packages when it exists)")
     ap.add_argument("--smk-packages", metavar="DIR", help="the folder with the SMK-37 test packages of "
@@ -601,4 +566,4 @@ if __name__ == "__main__":
     ap.add_argument("--require-all", action="store_true", help="stop when a version of web/releases.json has no "
                     "package, or the current version is not its newest (the Pages job)")
     a = ap.parse_args()
-    main(a.pkg, a.version, a.out, a.emu, a.packages, a.require_all, a.smk_packages)
+    main(a.pkg, a.version, a.out, a.packages, a.require_all, a.smk_packages)

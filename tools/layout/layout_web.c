@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* ChoralRoot FM-1: the layout tool's preview module (docs/LAYOUT-TOOL.md, step 2: a viewer).
  *
- * The WHOLE firmware as the browser emulator builds it (tools/emu/emu_fw.c: the firmware through emu_firmware.h, the
+ * The WHOLE firmware as the emulator's wasm module (tools/emu/wasm) builds it (tools/emu/emu_fw.c: the firmware through emu_firmware.h, the
  * HAL of emu_hal_fw.h, the emu_fw_* hooks), compiled to a standalone WebAssembly module (no Emscripten JS runtime),
  * with -DCR_LAYOUT_PREVIEW. The preview is therefore the unit's own editor code (cr_edit.c ce_view / ce_screen) drawn
  * by the unit's own renderer (cr_draw.c on gfx.c), on the real engines and their factory presets. No sound is taken

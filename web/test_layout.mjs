@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The layout tool's preview module and viewer (docs/LAYOUT-TOOL.md, step 2). node >= 20:
 //   node web/test_layout.mjs [--no-page] [--no-emu]
-// (after sh tools/layout/build_layout.sh; the comparison with the emulator needs sh tools/emu/web/build_web.sh too)
+// (after sh tools/layout/build_layout.sh; the comparison with the emulator needs sh tools/emu/wasm/build_wasm.sh too)
 // 1. build/layout-web/crlayout.wasm: lay_version, lay_presets, lay_catalog of every engine (every cell bound to a
 //    parameter has a label and a range; P5: 19 pages, 56 cells, its screens the compiled rows' (design/layouts/designs/
 //    p5-rows.json), its pages the engine's own), lay_load refusing what it cannot read.
 // 2. Every screen x lane of P5, VA and FM TONE on the engine's first factory sound: not blank, the same bytes when
 //    drawn twice and when shown again; a knob turn changes its cell's value and the picture and marks the cell hot
 //    (and 800 ms later the mark is gone); SELECT moves the lane.
-// 3. The same frames from the browser emulator (build/emu-web/choralroot.wasm: the firmware without the layout API,
+// 3. The same frames from the emulator's module (build/emu-wasm/choralroot.wasm: the firmware without the layout API,
 //    driven by its panel alone: GLO + PRESETS to the engine, EDIT, the group buttons, SELECT, a knob): the LCD's
 //    RGB565 must be identical, pixel for pixel, on every screen x lane of the three engines (P5's: the compiled rows).
 // 7. P5's rows compiled (tools/gen_layout.py) and designed: packDesign's bytes of p5-rows.json are the compiled tables
@@ -196,9 +196,9 @@ for (const name of THREE) {
 
 // ===================================================================================================== 3 ===
 if (!args.has("--no-emu")) {
-  console.log("against the browser emulator (build/emu-web/choralroot.wasm, driven by its panel)");
-  const emuPath = path.join(ROOT, "build/emu-web/choralroot.wasm");
-  if (!fs.existsSync(emuPath)) console.log("  skip  build/emu-web/choralroot.wasm missing (sh tools/emu/web/build_web.sh)");
+  console.log("against the emulator (build/emu-wasm/choralroot.wasm, driven by its panel)");
+  const emuPath = path.join(ROOT, "build/emu-wasm/choralroot.wasm");
+  if (!fs.existsSync(emuPath)) console.log("  skip  build/emu-wasm/choralroot.wasm missing (sh tools/emu/wasm/build_wasm.sh)");
   else {
     const B = { FX: 0, SEL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, SEQ: 9, PLAY: 10, REC: 11 }, E = { SELECT: 0, PRESETS: 2, K1: 3 };
     const emuBytes = fs.readFileSync(emuPath);

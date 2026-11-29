@@ -22,9 +22,9 @@ under the three models' identities) and a made-up list (CR_SMK_RELEASES_JSON): w
 models' packages in its META, firmware/smk37/ with each package, SHA256SUMS and index.html, linked from the landing
 page (indexable) and from no FM-1 installer or firmware page;
 a wrong sha256, an FM-1 package in an SMK model's place and a missing package with --require-all refused before
-anything is written; a local build without the packages makes no SMK page and no landing-page link. With
-build/emu-web-smk37 (build_web.sh): the SMK-37 emulator at webapp/smk37/emu/, linked from the SMK page and from no FM-1
-page.
+anything is written; a local build without the packages makes no SMK page and no landing-page link.
+The browser emulators' old addresses (emu/, webapp/smk37/emu/) send their visitors to RemoteFM1 and hold nothing else;
+the landing page and the SMK page link RemoteFM1, no page links emu/.
 """
 import hashlib
 import json
@@ -47,6 +47,7 @@ RELEASES = json.loads((ROOT / "web" / "releases.json").read_text(encoding="utf-8
 PACKAGES = Path(os.environ.get("CR_PACKAGES_DIR") or ROOT / "build" / "scratch" / "packages")
 SCRATCH = ROOT / "build" / "scratch"
 NAME = f"choralroot-{VERSION}.fwsc"
+REMOTE_FM1 = "https://remotefm1.com/?fw=choralroot"
 failed = 0
 
 
@@ -100,7 +101,7 @@ def target(page, url):
     return t, frag
 
 
-def walk(skip=(), OUT=OUT):
+def walk(OUT=OUT):
     pages = sorted(OUT.rglob("*.html"))
     ids = {}
     bad, frags, count = [], [], 0
@@ -117,8 +118,6 @@ def walk(skip=(), OUT=OUT):
             count += 1
             t, frag = target(page, url)
             rel = page.relative_to(OUT).as_posix()
-            if t is not None and any(d in t.parents for d in skip):
-                continue
             if t is None or not t.is_file() or OUT.resolve() not in t.parents:
                 bad.append(f"{rel}: <{tag} {attr}=\"{url}\">")
                 continue
@@ -293,16 +292,13 @@ def one_core():
 def beta_site():
     """a beta published (releases.json "beta": true; BUILDING.md "A beta release"): the landing page's version line,
     Install sentence, Download button, command line and "New in", and the installer's own version (its META, whose
-    version the beta disclaimer names), are the newest stable version's; the beta is only in the installer's list. With
-    a browser emulator that runs the beta, one line under "Try it first" says so; one that runs a stable: no line.
+    version the beta disclaimer names), are the newest stable version's; the beta is only in the installer's list.
     A made-up list (CR_RELEASES_JSON): 9.9-beta1 = build/choralroot.fwsc, 9.8 its stable, as the Pages job builds it"""
-    pk, out, lst, emu = (SCRATCH / "site-beta-packages", SCRATCH / "site-beta", SCRATCH / "site-beta-releases.json",
-                         SCRATCH / "site-beta-emu")
-    for d in (pk, out, emu):
+    pk, out, lst = SCRATCH / "site-beta-packages", SCRATCH / "site-beta", SCRATCH / "site-beta-releases.json"
+    for d in (pk, out):
         if d.exists():
             shutil.rmtree(d)
     pk.mkdir(parents=True)
-    emu.mkdir(parents=True)
     old = bytearray(PKG.read_bytes())
     old[-1] ^= 0x33                                 # (another body, the same identity and loader)
     (pk / "choralroot-9.8.fwsc").write_bytes(old)
@@ -314,9 +310,7 @@ def beta_site():
     lst.write_text(json.dumps({**RELEASES, "releases": [beta, stable]}), encoding="utf-8")
     env = no_smk_env({**os.environ, "CR_RELEASES_JSON": str(lst)})
     run = lambda *a: subprocess.run([sys.executable, str(ROOT / "web" / "make_site.py"), *map(str, a)], capture_output=True, text=True, env=env)
-    (emu / "index.html").write_text("<!doctype html><title>emu</title>\n", encoding="utf-8")
-    (emu / "version.txt").write_text("ChoralRoot 9.9-beta1\n", encoding="utf-8")
-    r = run(PKG, "9.9-beta1", out, emu, "--packages", pk, "--require-all")
+    r = run(PKG, "9.9-beta1", out, "--packages", pk, "--require-all")
     if not ok(r.returncode == 0, "beta: make_site.py --require-all builds the site for 9.9-beta1"):
         print(r.stdout + r.stderr)
         return
@@ -333,14 +327,7 @@ def beta_site():
        [x.get("version") for x in rel] == ["9.9-beta1", "9.8"] and rel[0].get("beta") is True and
        (out / "firmware" / "choralroot-9.9-beta1.fwsc").is_file() and (out / "firmware" / "choralroot-9.8.fwsc").is_file(),
        "beta: the installer's own version is 9.8 (its disclaimer); 9.9-beta1 is in its list, marked beta, its file published")
-    ok('<p class="note note-beta">It runs ChoralRoot 9.9-beta1, a beta (the installer\'s default is 9.8).</p>' in body,
-       "beta: the emulator runs the beta: one line under Try it first says so")
-    (emu / "version.txt").write_text("ChoralRoot 9.8\n", encoding="utf-8")
-    shutil.rmtree(out)
-    r = run(PKG, "9.9-beta1", out, emu, "--packages", pk, "--require-all")
-    ok(r.returncode == 0 and "note-beta" not in (out / "index.html").read_text(encoding="utf-8"),
-       "beta: an emulator that runs a stable version: no such line")
-    for d in (pk, out, emu):
+    for d in (pk, out):
         shutil.rmtree(d)
     lst.unlink()
 
@@ -363,11 +350,18 @@ def release_site(cur):
     ok(all(link(x) for x in RELEASES["releases"] if not x.get("beta"))
        and not any(link(x) for x in RELEASES["releases"] if x.get("beta")),
        "index.html: a download link for every stable version, none for a beta")
-    emu = (ROOT / "build" / "emu-web" / "index.html").is_file()
-    pages, count, bad, frags = walk(() if emu else ((out / "emu").resolve(),), out)
+    pages, count, bad, frags = walk(out)
     for b in bad + frags:
         print(f"  missing: {b}")
     ok(not bad and not frags, f"links (the release site): {count} internal href / src / url() in {len(pages)} pages resolve")
+
+
+def to_remote(folder):
+    """FOLDER holds one page, which sends its visitor to RemoteFM1"""
+    page = folder / "index.html"
+    t = page.read_text(encoding="utf-8") if page.is_file() else ""
+    return (t and os.listdir(folder) == ["index.html"] and f'content="0; url={REMOTE_FM1}"' in t
+            and f'location.replace("{REMOTE_FM1}")' in t and f'<a href="{REMOTE_FM1}">' in t)
 
 
 def escape_html(s):
@@ -426,16 +420,9 @@ def smk_site():
            for k in names for n, f in ((names[k][0], "sha256"), (names[k][1], "sha256_1core"))) and len(sums) == 6 and
        (fw / "index.html").is_file(), "SMK: firmware/smk37/: the six packages, SHA256SUMS, index.html")
     others = [out / "webapp" / "installer" / "index.html", out / "webapp" / "installer" / "manager.html",
-              out / "firmware" / "index.html"]
-    emu_src = ROOT / "build" / "emu-web-smk37"
-    if (emu_src / "index.html").is_file():
-        eh = (out / "webapp" / "smk37" / "emu" / "index.html")
-        ok(eh.is_file() and (eh.parent / "choralroot-smk37.wasm").is_file() and 'href="emu/"' in ph and
-           'name="robots"' not in eh.read_text(encoding="utf-8"),
-           "SMK: webapp/smk37/emu/ (the SMK-37 emulator, indexable), linked from the SMK page")
-        others.append(out / "emu" / "index.html") if (out / "emu" / "index.html").is_file() else None
-    else:
-        print(f"skip: {emu_src.relative_to(ROOT)} missing: the SMK emulator not checked (sh tools/emu/web/build_web.sh)")
+              out / "firmware" / "index.html", out / "emu" / "index.html"]
+    ok(to_remote(out / "webapp" / "smk37" / "emu") and f'href="{REMOTE_FM1}"' in ph and 'href="emu/"' not in ph,
+       "SMK: webapp/smk37/emu/ goes to RemoteFM1, and the SMK page links RemoteFM1")
     ok(all("smk37" not in p.read_text(encoding="utf-8") for p in others) and
        not any(n.startswith("choralroot-9.9-smk37") for n in os.listdir(out / "firmware")),
        "SMK: no FM-1 installer or firmware page links it, the FM-1's firmware/ holds no SMK package")
@@ -477,6 +464,8 @@ def main():
     editor = OUT / "webapp" / "editor"
     had_editor = editor.exists()
     t0 = time.time() - 1
+    (OUT / "emu").mkdir(parents=True, exist_ok=True)
+    (OUT / "emu" / "choralroot.wasm").write_bytes(b"an older build's emulator")
     r = make([PKG, VERSION, OUT, "--packages", PACKAGES])
     if not ok(r.returncode == 0, "make_site.py builds build/site"):
         print(r.stdout + r.stderr)
@@ -528,16 +517,9 @@ def main():
     else:
         ok(not editor.exists(), "webapp/editor: not written")
 
-    emu_src = ROOT / "build" / "emu-web"
-    if (emu_src / "index.html").is_file():
-        ok((OUT / "emu" / "index.html").is_file() and (OUT / "emu" / "choralroot.wasm").is_file(),
-           "emu/: index.html and choralroot.wasm copied")
-        ok('href="emu/"' in html, "index.html: links emu/ (Try it in the browser)")
-    else:
-        print(f"skip: {emu_src.relative_to(ROOT)} missing: emu/ and the links to it not checked "
-              "(sh tools/emu/web/build_web.sh)")
-    skip = () if (emu_src / "index.html").is_file() else ((OUT / "emu").resolve(),)
-    pages, count, bad, frags = walk(skip)
+    ok(to_remote(OUT / "emu"), "emu/: one page, to RemoteFM1 (nothing of an older build's emulator left)")
+    ok(f'href="{REMOTE_FM1}"' in html and 'href="emu/"' not in html, "index.html: Try it first is RemoteFM1")
+    pages, count, bad, frags = walk()
     for b in bad:
         print(f"  missing: {b}")
     ok(not bad, f"links: {count} internal href / src / url() in {len(pages)} pages resolve")

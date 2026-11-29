@@ -218,8 +218,8 @@ The package identity becomes `FM-1_920` and the version string `ChoralRoot X.Y`.
 the splash (`cr_ui.c cu_stripes`, `cr_shim.c cr_splash`), Options > Version (`opt_text`; longer than its 23
 characters, as the single-core beta's 28, without the leading `ChoralRoot `: `cu_version_text`), the identity over SysEx
 (`cr_backup.c CRB_INFO`: `fm1_install.py --info`, the installer, the device manager), the console (`console.c`).
-The emulators build with the same string (`tools/emu/build.sh`, `tools/emu/web/build_web.sh`: choralroot.c's define,
-or `CR_VERSION=X.Y`; `cr_ui.c` refuses to compile without it; `emu_firmware.h` falls back to `"EMU"` for the host
+The emulators build with the same string (`tools/emu/build.sh`, `tools/emu/wasm/build_wasm.sh`: choralroot.c's define,
+or for the first `CR_VERSION=X.Y`; `cr_ui.c` refuses to compile without it; `emu_firmware.h` falls back to `"EMU"` for the host
 tests that build that unit, and `tests/cr_backup_test.c` reads it back from INFO). GEEK OUT
 shows no version. **Options > Reset Settings** (`O_RESET`, the last entry outside SAFE MODE, 2026-10-12): OCT+ twice
 (`cu_reset_ask`, as Flash Data's `cu_erase_ask`; both are dropped by another entry and, new, by the Options closing:

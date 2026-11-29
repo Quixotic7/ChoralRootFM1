@@ -60,8 +60,8 @@ What it is not:
   Bluetooth too, Off until you turn it on ([Bluetooth MIDI](#bluetooth-midi)).
 - **Not affiliated** with Telepathic Instruments or M-VAVE.
 
-You can try everything in this manual without the hardware: the firmware runs in the browser at
-<https://quixotic7.github.io/ChoralRootFM1/emu/>.
+You can try ChoralRoot without the hardware: it runs in the browser on RemoteFM1,
+<https://remotefm1.com/?fw=choralroot>.
 
 ## 2. The first five minutes
 

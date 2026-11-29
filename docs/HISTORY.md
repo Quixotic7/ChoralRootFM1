@@ -8934,3 +8934,18 @@ good-CRC-only supervision (ChoralRoot has its own check, 3y245). The central's w
 SMK-37 Elite and a WIDI Core: 30+ ft for 8 minutes with no link lost (0.46-smk37 dropped beyond a few feet); not run on
 an FM-1. Added at the merge: upstream's check of the steady window and one of hw_widening in tests/ble_driver_test.c
 (both fail with the driver before the PR), and fm1-base in LICENSING.md.
+
+3y327. **The browser emulator retired for RemoteFM1.** The owner: RemoteFM1 is far better; "Yes, go ahead" (2026-11-28)
+to the plan. The site's `emu/` and `webapp/smk37/emu/` are each one page that sends its visitor to
+https://remotefm1.com/?fw=choralroot (make_site.py `to_remote_fm1`; the Hub, issues and release notes link the old
+addresses; an older build's files in them are removed); the landing page's "Try it first", the SMK-37 installer,
+README, MANUAL and SMK37.md link RemoteFM1. It has the FM-1 build only: the SMK page and SMK37.md say so. Gone: the
+two pages (index.html, emu.js, keymap.js, worklet.js, smk/; the Vector37 credit in LICENSING.md with them), the "It
+runs a beta" line ({{EMU_NOTE}}), make_site.py's EMU_DIR argument, SMK_EMU_DIR, and from pages.yml Emscripten, node and
+Pillow / fontTools (only the emulator's headers needed them). `test_web_emu.mjs` too: test_cr.sh and test_persist.sh
+check the same things natively, and wasm against native and the real-time budget mattered only while it was published.
+Kept for the tests, unpublished: `tools/emu/web` is `tools/emu/wasm` (build_wasm.sh: build/emu-wasm/choralroot.wasm,
+which web/test_layout.mjs compares the layout viewer with, and choralroot-smk37.wasm; `compat/` is the layout viewer's
+too), and `test_web_emu_smk.mjs` without its screenshot is `test_smk.mjs`, the one suite that runs the whole SMK-37
+firmware. run_all.sh: 24 suites (was 25), wasm_build and wasm_smk for web_emu_build and web_emu_smk, CR_VERSION passed
+to none. The native emulator is as it was. Older entries and notes keep the old paths.

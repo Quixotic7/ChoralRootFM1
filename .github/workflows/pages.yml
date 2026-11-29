@@ -8,8 +8,6 @@
 #                                        and the SMK-37 builds of web/releases-smk37.json (each version's
 #                                        six packages from its own release vX.Y-smk37: the SMK-37 installer,
 #                                        webapp/smk37/, linked from the landing page; SMK37.md),
-#                                        build the browser emulators (Emscripten, build/emu-web -> emu/, and the
-#                                        SMK-37's build/emu-web-smk37 -> webapp/smk37/emu/),
 #                                        web/make_site.py --require-all, deploy to Pages
 #   release published                 -> starts the dispatch above from the default branch (the github-pages
 #                                        environment only accepts deployments from it), the site built from the tag
@@ -43,12 +41,7 @@ defaults:
     shell: bash
 
 env:
-  # as release.yml: the generated headers (fonts with Raqm, samples) must match the firmware's
-  PYTHON_VERSION: "3.11"
-  PILLOW_VERSION: "11.1.0"
-  FONTTOOLS_VERSION: "4.66.1"
-  EMSDK_VERSION: "6.0.11"           # the Emscripten the browser emulator was made with (emsdk tag 6.0.11)
-  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.11"              # as release.yml
 
 jobs:
   redispatch:
@@ -185,45 +178,18 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Python packages (Pillow with Raqm, fontTools)
-        run: |
-          set -euo pipefail
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libfribidi0 libraqm0
-          python3 -m pip install --disable-pip-version-check "Pillow==$PILLOW_VERSION" "fonttools==$FONTTOOLS_VERSION"
-          python3 -c 'from PIL import features; import sys; ok = features.check("raqm"); print("raqm", features.version("raqm"), "fribidi", features.version("fribidi")); sys.exit(0 if ok else "Pillow has no Raqm layout (libfribidi missing?)")'
-
-      - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
-        with:
-          version: ${{ env.EMSDK_VERSION }}
-          actions-cache-folder: emsdk-cache
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Build the browser emulator (tools/emu/web)
-        run: |
-          set -euo pipefail
-          emcc --version | head -1
-          # the generated headers only (build_web.sh would otherwise run the whole tools/build.py, which needs the
-          # JieLi toolchain and SDK; the emulator needs neither)
-          python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'
-          CR_VERSION="$VERSION" sh tools/emu/web/build_web.sh
-          node tools/emu/web/test_web_emu.mjs
-          node tools/emu/web/test_web_emu_smk.mjs --no-page   # the SMK-37 emulator (webapp/smk37/emu/)
-
       - name: Make the site (web/make_site.py)
         run: |
           set -euo pipefail
           # make_site.py refuses a package without the identity FM-1_9xx or without Felucca's loader, and one
           # whose sha256 is not the one web/releases.json lists; --require-all: every listed version must be in
-          # build/packages and VERSION must be the newest listed. It copies build/emu-web/ to emu/
+          # build/packages and VERSION must be the newest listed. emu/ and
+          # webapp/smk37/emu/ (the browser emulators' old addresses) go to RemoteFM1
           CR_SMK_PACKAGES_DIR=build/smk-packages python3 tests/releases_test.py
           python3 web/make_site.py "build/choralroot-$VERSION.fwsc" "$VERSION" build/site \
               --packages build/packages --smk-packages build/smk-packages --require-all
           for f in index.html webapp/installer/index.html "firmware/choralroot-$VERSION.fwsc" firmware/LICENSE \
-                   firmware/index.html firmware/SHA256SUMS emu/index.html emu/choralroot.wasm; do
+                   firmware/index.html firmware/SHA256SUMS emu/index.html; do
             if [ ! -s "build/site/$f" ]; then
               echo "::error::build/site/$f is missing"
               exit 1
@@ -241,7 +207,7 @@ jobs:
           done < build/packages/list.txt
           (cd build/site/firmware && sha256sum -c SHA256SUMS)
           if [ -s build/smk-packages/list.txt ]; then   # the SMK-37 installer and its packages
-            for f in webapp/smk37/index.html webapp/smk37/emu/index.html webapp/smk37/emu/choralroot-smk37.wasm \
+            for f in webapp/smk37/index.html webapp/smk37/emu/index.html \
                      firmware/smk37/index.html firmware/smk37/SHA256SUMS; do
               if [ ! -s "build/site/$f" ]; then
                 echo "::error::build/site/$f is missing"
@@ -254,7 +220,7 @@ jobs:
               exit 1
             fi
             if grep -l "smk37" build/site/webapp/installer/index.html build/site/firmware/index.html build/site/emu/index.html; then
-              echo "::error::an FM-1 installer, firmware or emulator page links the SMK-37 installer (the landing page alone does)"
+              echo "::error::an FM-1 installer, firmware or emu/ page links the SMK-37 installer (the landing page alone does)"
               exit 1
             fi
           fi

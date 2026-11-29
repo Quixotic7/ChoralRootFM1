@@ -1,28 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Headless checks of the SMK-37 browser emulator (node >= 20; no browser for the functional part):
-//   node tools/emu/web/test_web_emu_smk.mjs [--no-page]
-// 1. build/emu-web-smk37/choralroot-smk37.wasm (sh tools/emu/web/build_web.sh) instantiated with the worklet's stub
-//    imports: boots and draws; MAJ's pad and C4 held: the chord C major sounds (notes 60 64 67), the screen's chord
+// The whole SMK-37 firmware (BOARD_SMK37) run in node (>= 20) on a modelled panel: the one suite that does.
+//   node tools/emu/wasm/test_smk.mjs
+// build/emu-wasm/choralroot-smk37.wasm (sh tools/emu/wasm/build_wasm.sh) instantiated with stub imports:
+//    boots and draws; MAJ's pad and C4 held: the chord C major sounds (notes 60 64 67), the screen's chord
 //    name is "C M", the pad lights; a key struck soft and loud goes out at a lower and a higher velocity (the keys' two
 //    contacts through the factory curve, hal/smk_input.h, Key Touch Dynamic); K1 turns the volume down; SCALE (KEY)
 //    lights; the same input twice gives the same samples. K1's volume kept over a power cycle. The pedal jack: Sustain
 //    holds a key's note past its release until the pedal comes up (CC 64 out); Expression sets CC 11 and the parts'
 //    ex_off, nothing before the pedal moves, full again back on Sustain. Options > TRS MIDI Out (issue 42): listed after
 //    MIDI Clock, On by default, Off kept over a power cycle.
-// 2. The page: build/emu-web-smk37 served by python3 -m http.server, a headless Chromium screenshot of ?demo (its
-//    processes stopped by their PID).
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../..");
-const OUT = path.join(ROOT, "build/emu-web-smk37");
-const TMP = process.env.TEST_TMP || path.join(ROOT, "build/emu-web-smk37-test");
-const args = new Set(process.argv.slice(2));
-fs.mkdirSync(TMP, { recursive: true });
+const OUT = path.join(ROOT, "build/emu-wasm");
 let fails = 0;
 const ok = (c, msg) => { console.log(`  ${c ? "ok  " : "FAIL"}  ${msg}`); if (!c) fails++; return c; };
 
@@ -73,7 +67,7 @@ const noteOns = (pkts) => pkts.filter((p) => (p & 15) === 9 && ((p >>> 8) & 0xf0
 const FS = 44100, ms = (t) => Math.round((t * FS) / 1000);
 
 console.log("the module (SMK-37)");
-if (!ok(fs.existsSync(path.join(OUT, "choralroot-smk37.wasm")), "build/emu-web-smk37/choralroot-smk37.wasm (sh tools/emu/web/build_web.sh)")) process.exit(1);
+if (!ok(fs.existsSync(path.join(OUT, "choralroot-smk37.wasm")), "build/emu-wasm/choralroot-smk37.wasm (sh tools/emu/wasm/build_wasm.sh)")) process.exit(1);
 async function run(script) {                  // the chord: MAJ's pad, then C4; returns what the checks need
   const d = await load();
   const { ex } = d;
@@ -341,28 +335,6 @@ console.log("Options > Calibrate Wheels: a unit whose wheels read the other way 
   const r = W(e), ru = at(e, 0, 600).bend, rm = at(e, 1, 520).mod;
   ok(r.cal === 1 && r.mod === 0 && r.bend === 0 && ru === 8191 && rm === 127,
      `after a power cycle: still calibrated (rest ${r.bend} / ${r.mod}, up ${ru}, mod up ${rm})`);
-}
-
-if (!args.has("--no-page")) {
-  console.log("the page (headless Chromium screenshot)");
-  const chrome = "/Applications/Chromium.app/Contents/MacOS/Chromium";
-  if (!fs.existsSync(chrome)) console.log("  skip  screenshot: no " + chrome);
-  else {
-    const port = 20000 + Math.floor(Math.random() * 2000);
-    const srv = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: OUT, stdio: "ignore" });
-    await new Promise((r) => setTimeout(r, 800));
-    const png = path.join(TMP, "page.png");
-    try { fs.unlinkSync(png); } catch {}
-    const c = spawn(chrome, ["--headless=new", "--use-mock-keychain", "--password-store=basic", "--disable-gpu", "--no-sandbox", "--no-first-run",
-      "--no-default-browser-check", `--user-data-dir=${path.join(TMP, "chrome-profile-smk")}`, "--hide-scrollbars", "--window-size=1500,1000",
-      "--timeout=20000", "--virtual-time-budget=4000", `--screenshot=${png}`, `http://127.0.0.1:${port}/index.html?demo`],
-      { stdio: "ignore", detached: true });
-    for (let i = 0; i < 60 && !(fs.existsSync(png) && fs.statSync(png).size > 0); i++) await new Promise((r) => setTimeout(r, 500));
-    await new Promise((r) => setTimeout(r, 500));
-    try { process.kill(-c.pid); } catch {}     // (its process group, by its PID)
-    srv.kill();
-    ok(fs.existsSync(png) && fs.statSync(png).size > 30000, `screenshot: ${png}`);
-  }
 }
 
 console.log(fails ? `FAIL (${fails})` : "PASS");

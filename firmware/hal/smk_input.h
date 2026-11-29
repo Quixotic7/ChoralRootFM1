@@ -32,7 +32,7 @@
  * way to the engine, cr_out.c cr_klat). */
 #pragma once
 #include <stdint.h>
-#ifndef SMK_INPUT_HOST                 /* (the browser emulator, tools/emu/emu_smk_hal.h: its own clock and lock; it
+#ifndef SMK_INPUT_HOST                 /* (the emulator's SMK module, tools/emu/emu_smk_hal.h: its own clock and lock; it
                                         * runs the frame and analog logic below on a modelled matrix, never the
                                         * register functions) */
 #include "fm1_time.h"

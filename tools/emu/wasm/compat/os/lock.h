@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* <os/lock.h> for the browser build (tools/emu/web): the wasm is single-threaded (the AudioWorklet runs the timer,
+/* <os/lock.h> for the wasm builds (tools/emu/wasm, tools/layout): the wasm is single-threaded (it runs the timer,
  * the UI frame and the audio ISR one after the other), so emu_hal_fw.h's CPU lock has nothing to exclude. */
 #pragma once
 typedef int os_unfair_lock;

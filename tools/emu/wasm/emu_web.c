@@ -1,18 +1,18 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* ChoralRoot FM-1 in the browser: the emulator's firmware side (../emu_fw.c: the firmware through emu_firmware.h,
+/* ChoralRoot FM-1 as WebAssembly, for the tests: the emulator's firmware side (../emu_fw.c: the firmware through emu_firmware.h,
  * the HAL of emu_hal_fw.h, the emu_fw_* hooks) compiled to a standalone WebAssembly module (no Emscripten JS
- * runtime) and run inside an AudioWorklet (worklet.js). Each render quantum asks for 128 frames; producing them
+ * runtime), run in node (test_smk.mjs, web/test_layout.mjs). A caller asks for 128 frames; producing them
  * runs the device clock one millisecond at a time exactly as emu.c's headless loop does (tick, then a UI frame
  * every 15 ms or the idle input scan, then the 128-frame audio blocks that have fallen due), so the same input at
  * the same millisecond gives the same samples as build/host/emu --headless.
  *
  * The emulator's threads become one: the CPU lock is a no-op (compat/os/lock.h), time is simulated (emu_sim).
- * The 1 MiB flash is emu_hal_fw.h's RAM image; its file is replaced by the page's IndexedDB copy: the page writes
+ * The 1 MiB flash is emu_hal_fw.h's RAM image; its file is replaced by the caller's copy: the caller writes
  * the saved image into web_flash_stage() before web_boot (emu_flash_open "reads" it from there), and saves
  * web_flash() back when web_flash_dirty() moves.
  *
- *   sh tools/emu/web/build_web.sh  ->  build/emu-web/choralroot.wasm (+ the page)
- * EMU_SMK37 (build_web.sh's second module, build/emu-web-smk37/choralroot-smk37.wasm): the BOARD_SMK37 firmware on
+ *   sh tools/emu/wasm/build_wasm.sh  ->  build/emu-wasm/choralroot.wasm
+ * EMU_SMK37 (build_wasm.sh's second module, build/emu-wasm/choralroot-smk37.wasm): the BOARD_SMK37 firmware on
  * ../emu_smk_hal.h's modelled SMK-37 panel; its panel comes in through the web_smk_* exports below instead of the
  * FM-1's web_keys / web_buttons / web_enc, its lights go out through web_smk_leds / web_smk_pads */
 #include <stdint.h>
@@ -22,13 +22,13 @@
 /* ---- the flash "file": emu_flash_open / emu_flash_sync use stdio on emu_flash_path; here it is the stage ---- */
 #define WEB_FLASH_SIZE 0x100000u
 static uint8_t web_stage[WEB_FLASH_SIZE];
-static uint32_t web_stage_len;                    /* bytes the page put there (0: a fresh flash) */
+static uint32_t web_stage_len;                    /* bytes the caller put there (0: a fresh flash) */
 static uint32_t web_stage_pos;
 static FILE *const WEB_FLASH_F = (FILE *)&web_stage_pos;   /* a handle nothing dereferences */
 static FILE *web_fopen(const char *path, const char *mode)
 {
     if (strcmp(path, "web:flash"))
-        return NULL;                              /* (no other file in the browser) */
+        return NULL;                              /* (no other file here) */
     web_stage_pos = 0;
     return mode[0] == 'r' && !web_stage_len ? NULL : WEB_FLASH_F;
 }
@@ -48,7 +48,7 @@ static size_t web_fwrite(const void *src, size_t sz, size_t n, FILE *f)
 {
     if (f != WEB_FLASH_F)
         return fwrite(src, sz, n, f);
-    return n;                                     /* emu_flash[] is the truth; the page reads it (web_flash) */
+    return n;                                     /* emu_flash[] is the truth; the caller reads it (web_flash) */
 }
 static int web_fseek(FILE *f, long off, int wh) { return f == WEB_FLASH_F ? 0 : fseek(f, off, wh); }
 static int web_fflush(FILE *f) { return f == WEB_FLASH_F ? 0 : fflush(f); }
@@ -159,7 +159,7 @@ WEB_EXPORT void web_smk_wheel(uint32_t i, uint32_t raw) { if (i < 2u) emu_smk.wh
 /* the pedal jack as a raw reading (985: nothing plugged in; a switch pedal shorts it to ~0 when pressed) */
 WEB_EXPORT void web_smk_pedal(uint32_t raw) { emu_smk.pedal_raw = (uint16_t)(raw > 1023u ? 1023u : raw); }
 /* part p (0 chord, 1 bass): its voices with the key down (gate) | its expression's offset (mod.c ex_off, 0 = full) << 8:
- * what the pedal does to the parts (test_web_emu_smk.mjs) */
+ * what the pedal does to the parts (test_smk.mjs) */
 WEB_EXPORT uint32_t web_smk_part(uint32_t p)
 {
     uint32_t v, g = 0;
@@ -268,7 +268,7 @@ WEB_EXPORT uint32_t web_midi_out_take(void)
 }
 WEB_EXPORT int web_midi_in(uint32_t pkt) { return booted ? emu_fw_midi_in(pkt) : 0; }
 
-/* the flash: the page keeps it in IndexedDB */
+/* the flash: the caller keeps it */
 WEB_EXPORT uint8_t *web_flash(void) { return emu_flash; }
 WEB_EXPORT uint32_t web_flash_size(void) { return EMU_FLASH_SIZE; }
 WEB_EXPORT uint32_t web_flash_dirty(void) { return emu_flash_writes; }  /* erases + programs so far */

@@ -130,7 +130,7 @@ static uint32_t emu_shed_model(uint32_t all)
 #ifndef FELUCCA_VERSION
 #define FELUCCA_VERSION "EMU"                         /* the host tests that build this unit (tests/cr_backup_test.c
                                                          * reads it back from INFO). The emulators pass the firmware's:
-                                                         * tools/emu/build.sh, web/build_web.sh (test_cr.sh checks) */
+                                                         * tools/emu/build.sh, wasm/build_wasm.sh (test_cr.sh checks) */
 #endif
 #include "../../firmware/src/gfx.c"
 #include "../../firmware/src/panel.c"

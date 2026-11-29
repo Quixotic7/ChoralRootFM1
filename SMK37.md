@@ -185,11 +185,9 @@ an invented meaning:
 
 ## Try it in the browser
 
-The SMK-37 build runs in an emulator in the browser, with the SMK-37 Pro's panel: the keys (struck low on a key loud,
-high soft), the pads lit as the firmware lights them, K1..K8, the faders, the wheels, the buttons by their SMK names,
-the computer keyboard and Web MIDI. <https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/emu/> (the SMK-37
-installer links it too). It is the same firmware as the packages (`BOARD_SMK37`) on a modelled panel
-(`tools/emu/emu_smk_hal.h`): the feel of the real keys and pads is the unit's to tell.
+ChoralRoot runs in the browser on RemoteFM1: <https://remotefm1.com/?fw=choralroot> (the SMK-37 installer links it too).
+It is the FM-1 build, with the FM-1's panel: the chords, the sounds and the screens are the same firmware's, the
+SMK-37's own controls (its pads, K1..K8, faders, wheels) are not there.
 
 ## Install
 

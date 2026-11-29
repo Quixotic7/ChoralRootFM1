@@ -440,7 +440,7 @@ two cores do (`cr_c1_test_thread`; a mutex and a condition at the two ends only,
 
 - **the emulator**: `EMU_C1=thread` on a flash whose settings say Dual Core On. `tools/emu/test_cr.sh` plays
   `cr_dualcore.txt` (the VA pair) and `perf_p.txt` (P5 on the chord and on the bass part) that way: the WAV must be
-  the inline job's. Not in the browser emulator (no threads there).
+  the inline job's. Not in the wasm modules (no threads there).
 - **the test**: `tests/run_c1_thread_test.sh` (`tests/cr_c1_thread_test.c`, with all 200 P5 programs). Twelve pairs
   of engines on the two parts (P5 / P5 with a UNISON bass, P5 with FM6 and with the VA either way round, FM6 / FM6,
   VA / VA, CZ-1 / CZ-1, FM TONE / FM TONE, FM6 / VA, CZ-1 / FM TONE), a phrase of 3000 blocks with five- and

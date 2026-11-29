@@ -2,10 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # The whole verification list of docs/HANDOFF.md, side by side where the suites do not share files:
 #   sh tests/run_all.sh [--only name[,name...]] [--list]
-#   CR_VERSION=X.Y sh tests/run_all.sh      the browser emulator built as that version: CR_VERSION goes to
-#                                           tools/emu/web/build_web.sh alone, as in the documented list (the other
-#                                           suites run without it: test_cr.sh checks the version against
-#                                           choralroot.c only then)
+# CR_VERSION in the environment is not passed on (test_cr.sh checks the version against choralroot.c without it).
 # Nothing is left out and there is no quick mode: every suite is the documented command, run whole. Each suite's
 # output goes to build/scratch/logs/NAME.log; one line per suite (PASS / FAIL, seconds), then the lines to read
 # (the stub's, the size line, the goldens, the lint, test_cr's ok count), then the verdict. Exit 0 only when every
@@ -21,7 +18,7 @@
 #   test_retired   sh tools/emu/test_retired.sh         (after emu_build)
 #   test_res       sh tools/emu/test_res.sh             (after emu_build: the resource region beside 0.29.2's and 0.26.1's
 #                                                        firmware, each built from its tag; 3y234)
-#   run_tests      sh tests/run_tests.sh                (after web_emu_build)
+#   run_tests      sh tests/run_tests.sh                (after layout_build)
 #   install        python3 tests/install_test.py
 #   releases       python3 tests/releases_test.py
 #   layout_gen     python3 tests/gen_layout_test.py     (the layout generator: P5's panel, the broken designs)
@@ -33,12 +30,12 @@
 #   web_dn2        node web/test_dn2.mjs                (after cr_tests: build/host/sound_templates; the Digitone II importer)
 #   web_installer  node web/test_installer.mjs
 #   web_web        node web/test_web.mjs
-#   web_emu_build  sh tools/emu/web/build_web.sh        (Emscripten: ~/emsdk)
+#   wasm_build     sh tools/emu/wasm/build_wasm.sh      (Emscripten: ~/emsdk; the FM-1's and the SMK-37's modules,
+#                                                        build/emu-wasm, for the two tests below)
 #   layout_build   sh tools/layout/build_layout.sh      (Emscripten: the layout tool's preview module, docs/LAYOUT-TOOL.md)
-#   layout_test    node web/test_layout.mjs             (after layout_build and web_emu_build)
-#   web_emu_smk    node tools/emu/web/test_web_emu_smk.mjs (after web_emu_build: the SMK-37 emulator, build/emu-web-smk37;
-#                                                        it measures no real time, so it runs beside the others)
-#   web_emu_test   node tools/emu/web/test_web_emu.mjs  (last and alone: it times the audio render against real time)
+#   layout_test    node web/test_layout.mjs             (after layout_build and wasm_build)
+#   wasm_smk       node tools/emu/wasm/test_smk.mjs     (after wasm_build: the whole SMK-37 firmware, the only suite
+#                                                        that runs it; it measures no real time)
 # What may not run at the same time, and why the rest may:
 #   - test_cr, test_persist and test_retired share build/emu/test but not a file in it (cr_*, persist_* / gsave_*,
 #     retired_* / physcut_*: test_cr.sh removes cr_* only);
@@ -47,15 +44,10 @@
 #   - run_tests.sh runs install_test.py and the five web tests itself: they keep their files in temporary
 #     directories of their own, so the same test may run twice at once;
 #   - the emulator's tests need build/host/emu: they wait for emu_build;
-#   - the browser emulator's test needs build/host/emu and build/emu-web, and one of its checks is the longest
-#     128-frame render in wall-clock time (under 4 budgets of 2.9 ms): a single preemption by another suite fails it
-#     (seen: 20 ms beside the others, 0.3 ms alone), so it runs when every other suite has ended;
-#   - run_tests.sh's site test (tests/site_test.py) puts build/emu-web into the site and checks it when it is there
-#     (and says "skip: build/emu-web missing" when not): run_tests waits for web_emu_build, so the site is checked
-#     with the emulator in it and never while the files are being copied; the same for build/layout-web (the site's
-#     webapp/layout/): run_tests waits for layout_build too;
-#   - the layout tool's test compares its frames with the browser emulator's (build/emu-web/choralroot.wasm) and
-#     skips that when the file is missing: it waits for web_emu_build. Its files are its own (build/layout-web-test,
+#   - run_tests.sh's site test (tests/site_test.py) puts build/layout-web into the site (webapp/layout/) when it is
+#     there: run_tests waits for layout_build, so the site is checked with it and never while the files are written;
+#   - the layout tool's test compares its frames with the emulator's module (build/emu-wasm/choralroot.wasm) and
+#     skips that when the file is missing: it waits for wasm_build. Its files are its own (build/layout-web-test,
 #     a Chromium profile named by its process), it measures no real time, so it runs beside the others.
 # Several of the tests measure real time against simulated devices (install_test.py, the web tests), so the two
 # suites that compile and compute (run_tests, cr_tests) get half the cores each here unless PAR_JOBS says otherwise.
@@ -66,7 +58,7 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 export DYLD_FALLBACK_LIBRARY_PATH="${DYLD_FALLBACK_LIBRARY_PATH:-/opt/homebrew/lib}"
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
-ALL="build cr_tests cr_draw emu_build test_cr test_persist test_retired test_res run_tests install releases layout_gen web_backup web_manager web_prog web_sounds web_dnsnd web_dn2 web_installer web_web web_emu_build layout_build layout_test web_emu_smk web_emu_test"
+ALL="build cr_tests cr_draw emu_build test_cr test_persist test_retired test_res run_tests install releases layout_gen web_backup web_manager web_prog web_sounds web_dnsnd web_dn2 web_installer web_web wasm_build layout_build layout_test wasm_smk"
 only=
 while [ $# -gt 0 ]; do
     case $1 in
@@ -119,22 +111,20 @@ command_of() {
         web_dn2) echo "node web/test_dn2.mjs" ;;
         web_installer) echo "node web/test_installer.mjs" ;;
         web_web) echo "node web/test_web.mjs" ;;
-        web_emu_build) echo "sh tools/emu/web/build_web.sh" ;;
+        wasm_build) echo "sh tools/emu/wasm/build_wasm.sh" ;;
         layout_build) echo "sh tools/layout/build_layout.sh" ;;
         layout_test) echo "node web/test_layout.mjs" ;;
-        web_emu_smk) echo "node tools/emu/web/test_web_emu_smk.mjs" ;;
-        web_emu_test) echo "node tools/emu/web/test_web_emu.mjs" ;;
+        wasm_smk) echo "node tools/emu/wasm/test_smk.mjs" ;;
     esac
 }
 waits_of() {    # the suites that must have ended before this one starts (those of them that are selected)
     case $1 in
         build) ;;
         test_cr|test_persist|test_retired|test_res) echo "build emu_build" ;;
-        run_tests) echo "build web_emu_build layout_build" ;;
-        layout_test) echo "build web_emu_build layout_build" ;;
-        web_emu_smk) echo "build web_emu_build" ;;
+        run_tests) echo "build layout_build" ;;
+        layout_test) echo "build wasm_build layout_build" ;;
+        wasm_smk) echo "build wasm_build" ;;
         web_dnsnd|web_dn2) echo "build cr_tests" ;;
-        web_emu_test) for o in $ALL; do [ "$o" = web_emu_test ] || echo "$o"; done ;;
         *) echo "build" ;;
     esac
 }
@@ -147,7 +137,7 @@ suite() {       # the suite's command, its output to its log, its status and sec
         selected "$w" || continue
         while ! ended "$w"; do sleep 0.1; done
     done
-    [ "$s" = web_emu_build ] || unset CR_VERSION
+    unset CR_VERSION
     t0=$(now)
     rc=0
     $(command_of "$s") > "$L/$s.log" 2>&1 &

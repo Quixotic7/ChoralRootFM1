@@ -10,7 +10,7 @@
 # site's webapp/layout/; python3 tools/layout/make_page.py makes the same folder alone (build/layout-web/index.html).
 # Needs emcc (the Emscripten SDK: ~/emsdk/emsdk_env.sh is sourced when emcc is not on the PATH) and the firmware's
 # generated headers (build/gen: the generate step of tools/build.py runs when they are missing), as
-# tools/emu/web/build_web.sh, whose compiler flags these are. CR_VERSION: the version the firmware shows; default
+# tools/emu/wasm/build_wasm.sh, whose compiler flags these are. CR_VERSION: the version the firmware shows; default
 # firmware/src/choralroot.c's FELUCCA_VERSION.
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -45,7 +45,7 @@ OUT=build/layout-web
 mkdir -p "$OUT"
 # through tests/hostcc.sh: compiled again only when the command (the version is in it) or a file it was compiled from
 # has changed (hashes, not dates; HOSTCC_FORCE=1: always)
-sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -Itools/emu/web/compat -Ibuild/gen -Ifirmware/src -DEMU_WEB -DCR_LAYOUT_PREVIEW \
+sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -Itools/emu/wasm/compat -Ibuild/gen -Ifirmware/src -DEMU_WEB -DCR_LAYOUT_PREVIEW \
     "-DFELUCCA_VERSION=\"$VER\"" \
     --no-entry -sSTANDALONE_WASM -sFILESYSTEM=0 -sSTACK_SIZE=1048576 -sINITIAL_MEMORY=67108864 \
     -o "$OUT/crlayout.wasm" tools/layout/layout_web.c

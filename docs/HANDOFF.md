@@ -87,19 +87,18 @@ One command runs the list below, whole, in about a minute on the owner's Mac (it
 HISTORY 3y36):
 
 ```
-CR_VERSION=0.22 sh tests/run_all.sh          # ends "ALL SUITES PASSED (20 suites, N s; ...)", exit 0; else names the suites
+sh tests/run_all.sh                          # ends "ALL SUITES PASSED (24 suites, N s; ...)", exit 0; else names the suites
 sh tests/run_all.sh --only test_cr,install   # some of them (--list names them); a prerequisite not named is not run
 ```
 
 It starts with `./build.sh` (Docker running), then runs the suites side by side where they share no file, each with
 its documented command and its whole output in `build/scratch/logs/NAME.log`; it prints one line per suite (PASS /
 FAIL, seconds), then the lines to read: the stub's, the size line, the goldens, the lint, the emulator scripts' ok
-counts. There is no quick mode: nothing is skipped. `CR_VERSION` goes to `tools/emu/web/build_web.sh` alone, as in
-the list below (the version being tagged); the other suites run without it. `sh tools/emu/perf.sh` and `sh tools/emu/classic_exact.sh` are not in it (estimates; a reference
+counts. There is no quick mode: nothing is skipped. `sh tools/emu/perf.sh` and `sh tools/emu/classic_exact.sh` are not in it (estimates; a reference
 build). What is behind it, to know when a suite is run alone:
 
 - **The host programs are compiled once** (`tests/hostcc.sh`, used by `run_tests.sh`, `run_cr_tests.sh`,
-  `tools/emu/build.sh`, `tools/emu/web/build_web.sh`): a program is kept only when its compile command (compiler
+  `tools/emu/build.sh`, `tools/emu/wasm/build_wasm.sh`): a program is kept only when its compile command (compiler
   version, every flag) and the sha256 of every file it was compiled from (sources, every header the preprocessor
   opened, `build/gen`'s and the system's, and the program itself) are unchanged. Hashes, not dates: `./build.sh`
   writes `build/gen` again on every run with the same bytes, and a file put back with an old date is still seen.
@@ -109,11 +108,11 @@ build). What is behind it, to know when a suite is run alone:
   file's order, so the output reads as before and the last line means what it meant. `PAR_JOBS=1` runs them one
   after another. `tests/install_test.py` runs its 20 phases in forks of itself (`INSTALL_TEST_JOBS=1`: in a row).
 - **A test reads what another suite makes, and says "skip" when it is not there**: `tests/site_test.py` (in
-  `run_tests.sh`) checks the browser emulator in the site only when `build/emu-web` exists. `run_all.sh` orders
-  them; by hand, run `build_web.sh` before `run_tests.sh`. (`web/test_web.mjs` compared the editor's mock with
+  `run_tests.sh`) puts the layout viewer in the site only when `build/layout-web` exists, and `web/test_layout.mjs`
+  compares with the emulator only when `build/emu-wasm/choralroot.wasm` does. `run_all.sh` orders them; by hand, run
+  `build_layout.sh` and `build_wasm.sh` first. (`web/test_web.mjs` compared the editor's mock with
   `build/host/desc.json` until 3y232: `tests/descdump.c` built Felucca's tables, and left with them.)
-- **Tests that measure real time fail on a busy machine**: `tools/emu/web/test_web_emu.mjs` (the longest render
-  quantum, so `run_all.sh` runs it last and alone), `tests/install_test.py` and the web tests (bounds of tenths of
+- **Tests that measure real time fail on a busy machine**: `tests/install_test.py` and the web tests (bounds of tenths of
   a second against simulated devices). Run a suite that failed beside a build again on a quiet machine before
   believing it.
 
@@ -133,14 +132,14 @@ sh tests/run_tests.sh       # ends ALL HOST TESTS PASSED
 sh tools/emu/test_retired.sh                      # the engines retired in 0.18: a unit that comes with sounds on them
 sh tools/emu/test_res.sh                          # the resource region beside 0.29.2's and 0.26.1's firmware (3y234)
                                                   # (its pre-cut build: v0.29.2's tree, git archive, build/scratch/retired)
-CR_VERSION=0.22 sh tools/emu/web/build_web.sh && node tools/emu/web/test_web_emu.mjs    # the browser emulator
-sh tools/layout/build_layout.sh && node web/test_layout.mjs   # the layout viewer (docs/LAYOUT-TOOL.md; after build_web.sh:
-                            # its frames are compared with the browser emulator's; HISTORY 3y47: step 2 of 5, a read-only viewer)
+sh tools/emu/wasm/build_wasm.sh && node tools/emu/wasm/test_smk.mjs    # the whole SMK-37 firmware, as WebAssembly
+sh tools/layout/build_layout.sh && node web/test_layout.mjs   # the layout viewer (docs/LAYOUT-TOOL.md; after build_wasm.sh:
+                            # its frames are compared with the emulator's; HISTORY 3y47: step 2 of 5, a read-only viewer)
 sh tools/emu/classic_exact.sh build/scratch/ref18 # Output Classic against a 0.18 reference build, bit for bit
 ```
 
-- **The browser emulator's test must run before any tag** (`CR_VERSION` is the version being tagged). It needs
-  Emscripten: 6.0.11 is in `~/emsdk` on the owner's Mac and is **not on the PATH**; `tools/emu/web/build_web.sh`
+- **`test_smk.mjs` must run before any tag**: no other suite runs the whole SMK-37 firmware. Its module needs
+  Emscripten: 6.0.11 is in `~/emsdk` on the owner's Mac and is **not on the PATH**; `tools/emu/wasm/build_wasm.sh`
   sources `~/emsdk/emsdk_env.sh` itself when `emcc` is not found. (Several HISTORY entries of 0.19 say "not run: no
   emcc": they had not looked there.)
 - **The 0.18 reference build** for `classic_exact.sh` is a `git archive 19b6453` built beside the tree: the four
@@ -170,7 +169,7 @@ BUILDING.md "Releasing" has them in full. The ones that are easy to forget, in o
    entry that was first gets a `going_back` note). The web installer's button, notes and "Other versions", the landing page's "New in X.Y" and the packages the
    site hosts all come from this file; `python3 tests/releases_test.py` checks it, and the Pages job refuses to
    publish a version that is not its first entry.
-3. The browser emulator's test (Verification, above), then the tag when the owner says so. release.yml builds and
+3. Every suite (Verification, above), then the tag when the owner says so. release.yml builds and
    signs the packages in The Firmware Hub's shared workflow (`zvenson/fm1-build@v1`, running `tools/hub_build.sh`;
    BUILDING.md "Signed builds"): the release starts as a draft and is published only when the signed packages are
    the ones `web/releases.json` lists. Never upload or replace a package on a release by hand: the hub's "Built from

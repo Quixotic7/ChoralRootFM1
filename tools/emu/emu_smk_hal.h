@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * SMK-37 port: Copyright (C) 2026 M. Geisler (genkigenki/makkuro) */
-/* The SMK-37's input on the emulator (EMU_SMK37: tools/emu/web/build_web.sh's SMK module; emu_hal_fw.h includes this
+/* The SMK-37's input on the emulator (EMU_SMK37: tools/emu/wasm/build_wasm.sh's SMK module; emu_hal_fw.h includes this
  * instead of its FM-1 keys and LEDs). The firmware's own SMK input layer, hal/smk_input.h, does the work: its frame
  * logic (the keys' two contacts and their velocity through the factory curves, the buttons' debounce, the encoders'
  * quadrature decoder, the button LEDs) and its analog logic (the pads' hit, peak and release, the faders' filter, the
  * wheels, the battery) run unchanged on a modelled panel: emu_smk_tick builds the matrix the scan would have read
- * (fm1_in.raw: 16 columns of 8 rows) every 1.6 ms and the 24 analog slots' readings every 100 us, from what the page
+ * (fm1_in.raw: 16 columns of 8 rows) every 1.6 ms and the 24 analog slots' readings every 100 us, from what the caller
  * holds (emu_smk). Only the scan's register side (the SPI2 shift, the latch, the ADC) is left out (SMK_INPUT_HOST).
  *   a key held at velocity v: contact 1 closes at once, contact 2 after the time the factory curve reads as v
  *   a button: closed while held (at least 8 ms: the debounce sees a short click)
@@ -21,7 +21,7 @@ static inline void fm1__unlock(uint32_t v) { (void)v; fm1_irq_on(); }
 #include "../../firmware/hal/smk_input.h"
 #define KN_QUICK() (emu_hal.knob_quick)
 /* Options > TRS MIDI Out (the unit's hal/smk_uart_tx.h smk_ut_off): kept and saved as on the unit; the emulator has
- * no jack (its MIDI is the page's) */
+ * no jack (its MIDI is the caller's) */
 static volatile uint8_t smk_ut_off;
 static int emu_pump_begin(void)
 {
@@ -186,7 +186,7 @@ static void emu_smk_tick(uint32_t ms)
         emu_sim_us = ms * 1000u;
 }
 
-/* the page's panel (emu_web.c's web_smk_* exports) */
+/* the caller's panel (emu_web.c's web_smk_* exports) */
 static void emu_smk_key(uint32_t k, uint32_t vel)
 {
     if (k >= FM1_NKEY)

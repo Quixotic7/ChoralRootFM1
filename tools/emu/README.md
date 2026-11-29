@@ -17,7 +17,7 @@ build/host/emu --help          # options and the key map
 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib` for Pillow. It compiles its five units side by side through
 `tests/hostcc.sh`: a unit is compiled again only when its command (the version and every flag) or a file it was
 compiled from has changed (hashes, not dates), so a second `build.sh` takes a fraction of a second;
-`HOSTCC_FORCE=1 sh tools/emu/build.sh` compiles everything. `web/build_web.sh` does the same for the wasm module.
+`HOSTCC_FORCE=1 sh tools/emu/build.sh` compiles everything. `wasm/build_wasm.sh` does the same for the wasm modules.
 `test_cr.sh` starts its longest script (`cr_screen_off`) in the background at its start and reads its result at
 the script's place. All of it with the rest of the verification: `sh tests/run_all.sh` (docs/HANDOFF.md).
 
@@ -120,7 +120,7 @@ the flash's settings say Off (`cr_dualcore_opt.txt` on a `--flash` file, then re
 answer at power-on / never finishes a job (the stub otherwise runs the bass part's job inline), `EMU_C1=thread`: the
 job runs on a real second thread while the chord part renders, as on the unit (the WAV must be the inline job's:
 `test_cr.sh`; with a ThreadSanitizer build of the firmware, `tests/run_c1_thread_test.sh`, every word both sides touch
-is named; not in the browser emulator); `EMU_OUTPUT=classic`
+is named; not in the wasm modules); `EMU_OUTPUT=classic`
 holds Options > Output at Classic whatever the settings say, `EMU_CHORUS=mono` returns the chorus as 0.18 did (one tap
 to both sides: the unit has only the stereo return), `EMU_MASTER=ADC` puts the MASTER pot at ADC (0..1023) at
 power-on (docs/AUDIO-QUALITY.md "Round 3"); `EMU_UI_LOG=N` every UI frame above N
@@ -253,34 +253,27 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy build/host/emu --no-midi --demo --qu
 - ChoralRoot's looper and metronome run as on the device (`cr_loop.c` ticked with the engine, the click mixed in
   `emu_firmware.h`; docs/LOOPER.md); the loop slots go to the flash file (above).
 
-## Browser build
+## WebAssembly modules
 
-`tools/emu/web/` builds the same firmware side (`emu_fw.c` through `emu_firmware.h`) into a standalone WebAssembly
-module played from a web page (no Emscripten JS runtime, no COOP/COEP headers: it runs on GitHub Pages):
+`tools/emu/wasm/` builds the same firmware side (`emu_fw.c` through `emu_firmware.h`) into standalone WebAssembly
+modules (no Emscripten JS runtime) that two tests run in node. They have no page and are not published: ChoralRoot's
+browser emulator (`tools/emu/web/` until 3y327) gave way to RemoteFM1, <https://remotefm1.com/?fw=choralroot>.
 
 ```sh
-sh tools/emu/web/build_web.sh          # -> build/emu-web/{index.html, emu.js, keymap.js, worklet.js, choralroot.wasm}
-node tools/emu/web/test_web_emu.mjs    # boots the wasm in node, plays scripts/cr_dmaj.txt, compares with build/host/emu
+sh tools/emu/wasm/build_wasm.sh        # -> build/emu-wasm/{choralroot.wasm, choralroot-smk37.wasm}
+node web/test_layout.mjs               # the layout viewer's frames against choralroot.wasm's LCD (docs/LAYOUT-TOOL.md)
+node tools/emu/wasm/test_smk.mjs       # the whole SMK-37 firmware (below)
 ```
 
-Needs `emcc` (the Emscripten SDK; `~/emsdk/emsdk_env.sh` is sourced when it is not on the PATH); `CR_VERSION=1.0`
-sets the version shown. `emu_web.c` runs the device clock exactly as the headless loop (tick, frame / idle, the audio
-blocks due, per millisecond) inside an AudioWorklet (`worklet.js`), so a script's input gives the native emulator's
-samples bit for bit (the test checks it). The CPU lock is a no-op (`web/compat/os/lock.h`: one thread); the flash
-file is the page's IndexedDB copy (loaded before power-on, saved a second after the last erase / program). The page
-(`index.html`, `emu.js`): the LCD, the panel with its LEDs (pointer, multi-touch, right-click latches, wheel / drag
-on the knobs), the key map of `keymap.c` (`web/keymap.js`), Web MIDI in and out, Reset flash, a load meter.
+Needs `emcc` (the Emscripten SDK; `~/emsdk/emsdk_env.sh` is sourced when it is not on the PATH). `emu_web.c` runs the
+device clock exactly as the headless loop (tick, frame / idle, the audio blocks due, per millisecond). The CPU lock is
+a no-op (`wasm/compat/os/lock.h`, the layout viewer's too: one thread); the flash file is the caller's copy.
 
-**The SMK-37** (SMK37.md): the same script also builds `build/emu-web-smk37/` (`choralroot-smk37.wasm`, the page of
-`web/smk/`): `emu_web.c` with `EMU_SMK37=1 BOARD_SMK37=1`, the BOARD_SMK37 firmware on `emu_smk_hal.h`. There the
-firmware's own SMK input layer, `firmware/hal/smk_input.h`, runs unchanged on a modelled panel (its register side left
+**The SMK-37** (SMK37.md): `choralroot-smk37.wasm` is `emu_web.c` with `EMU_SMK37=1 BOARD_SMK37=1`,
+the BOARD_SMK37 firmware on `emu_smk_hal.h`. There the firmware's own SMK input layer, `firmware/hal/smk_input.h`, runs unchanged on a modelled panel (its register side left
 out with `SMK_INPUT_HOST`): every 1.6 ms the matrix the scan would read (a key's contact 1 at once, contact 2 after the
 time the factory curve reads as the velocity asked; the buttons; the knobs as quadrature states), every 100 us one of
-the 24 analog slots (the pads' readings for their velocity, the faders, the wheels). The page's input comes in through
+the 24 analog slots (the pads' readings for their velocity, the faders, the wheels). The caller's input comes in through
 `web_smk_*`, the button LEDs and the pads' colours go out through `web_smk_leds` / `web_smk_pads`. `EMU_SMK37` is unset
-for the FM-1 module and the native emulator: their bytes are what they were. The page (`web/smk/index.html`,
-`smk.js`, `worklet.js`) is laid out after genkigenki's Vector37 simulator for the SMK-37 Pro.
-
-```sh
-node tools/emu/web/test_web_emu_smk.mjs   # boots it in node: MAJ's pad + C4, the sound, "C M" on the screen, velocity
-```
+for the FM-1 module and the native emulator: their bytes are what they were. `test_smk.mjs` is the only
+suite that runs the whole SMK-37 firmware: the pads and the keys' velocity, K1's volume, the pedal, TRS MIDI Out, Calibrate Wheels.

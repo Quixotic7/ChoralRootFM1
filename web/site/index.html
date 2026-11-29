@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- The landing page of ChoralRoot FM-1. web/make_site.py copies it to the site's root and fills
      {{VERSION}} {{PKG}} {{PKG_URL}} {{PRODUCT}} {{NEWS}} ("New in X": the version's bullets from web/releases.json); no other templating. The keybed SVGs are plain markup.
-     Also LAYOUT (the layout viewer's link), EMU_NOTE (a line when the browser emulator runs a beta) and SMK (the
+     Also LAYOUT (the layout viewer's link) and SMK (the
      SMK-37 installer's cell, when the site offers an SMK-37 build), each in double braces below. When the published version is a beta, VERSION, PKG and NEWS are the newest stable one's.
      Its content is the short version of docs/MANUAL.md (the reference: every sentence here was read against it,
      for 0.16); where the manual goes deeper the page links to it on GitHub. Two comments in the Recovery section
@@ -54,9 +54,8 @@
   <div class="wrap">
     <h2 id="h-get">Get it</h2>
     <div class="try">
-      <a class="btn b-green" href="emu/">Try it first</a>
-      <p class="note">The exact same firmware, running in your browser. No FM-1 needed. Chrome, Edge and Firefox supported.</p>
-      {{EMU_NOTE}}
+      <a class="btn b-green" href="https://remotefm1.com/?fw=choralroot">Try it first</a>
+      <p class="note">ChoralRoot in your browser, on RemoteFM1. No FM-1 needed.</p>
     </div>
     <div class="new">
       {{NEWS}}

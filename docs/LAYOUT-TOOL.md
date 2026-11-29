@@ -8,7 +8,7 @@ Two things make it more than a drawing program:
 
 - **The preview is the firmware.** The picture in the tool is drawn by the unit's own renderer (`cr_draw.c` on
   `gfx.c`) from the unit's own editor code (`cr_edit.c`) on the real engines and their factory sounds: the whole
-  firmware compiled to WebAssembly, as the browser emulator is. What the tool shows is what the unit shows, to the
+  firmware compiled to WebAssembly, as the emulator's wasm module is. What the tool shows is what the unit shows, to the
   pixel (tested: below).
 - **Its output is a file the firmware build reads.** A layout is JSON in `design/layouts/`; the build turns it into
   the engine's tables. Layouts are compiled in: a unit never loads one.
@@ -51,7 +51,7 @@ What follows from them:
 sh tools/layout/build_layout.sh     # build/layout-web/crlayout.wasm and crlayout.js (Emscripten, ~/emsdk; 6 s)
 python3 tools/layout/make_page.py   # build/layout-web/index.html (web/layout.html with web/fm1layout.js inlined)
 open build/layout-web/index.html    # or: python3 -m http.server -d build/layout-web
-node web/test_layout.mjs            # the tests (the emulator comparison needs sh tools/emu/web/build_web.sh)
+node web/test_layout.mjs            # the tests (the emulator comparison needs sh tools/emu/wasm/build_wasm.sh)
 node tools/layout/dump_catalogs.mjs # design/layouts/*.json again, after a change to an engine's pages
 ```
 
@@ -425,7 +425,7 @@ generator would refuse it (its reason, word for word: `validateDesign(d, cat, {b
 
 ## The preview module
 
-`tools/layout/layout_web.c` includes the firmware exactly as the browser emulator does (`tools/emu/emu_fw.c`: every
+`tools/layout/layout_web.c` includes the firmware exactly as the emulator does (`tools/emu/emu_fw.c`: every
 source file, the emulator's HAL) with `-DCR_LAYOUT_PREVIEW`, and adds the functions below. Standalone WebAssembly, no
 Emscripten runtime, about 940 KB; instantiating it and powering it on takes a few tens of milliseconds, a screen
 about 2 ms.
@@ -550,7 +550,7 @@ design, and the per-engine table that says which patch parameter a (page, column
 - every screen x lane of P5, VA and FM TONE on the first factory sound: not blank, all different, the same bytes
   drawn twice and shown again later; a knob turn on every lane changes the value, the picture and the hot cell, and
   the mark ends; SELECT moves the lane and back;
-- **the frames equal the emulator's.** The browser emulator's module (`build/emu-web/choralroot.wasm`: the same
+- **the frames equal the emulator's.** The emulator's wasm module (`build/emu-wasm/choralroot.wasm`: the same
   firmware without the layout API or the hook) is driven by its panel alone (GLO + PRESETS to the engine, EDIT, the
   group buttons, SELECT) through every screen x lane of the three engines, and its LCD (RGB565) is compared with
   `lay_fb` pixel for pixel: 94 frames, identical; and one more per engine after a knob turn, the hot cell included.

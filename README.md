@@ -13,14 +13,12 @@ looper, the sound editor, MIDI and USB, updating and recovery, a quick-reference
 
 **M-Vave SMK-37:** ChoralRoot also runs on the SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play):
 genkigenki's port, tested by SMK-37 owners. Install it from the
-[SMK-37 installer](https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/) (Chrome or Edge), try it first in the
-[SMK-37 emulator](https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/emu/), and see the
+[SMK-37 installer](https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/) (Chrome or Edge), and see the
 [SMK-37 instructions](SMK37.md).
 
 ## Install
 
-Try it in the browser first: <https://quixotic7.github.io/ChoralRootFM1/emu/> (the same firmware, with sound, no
-FM-1 needed).
+Try it in the browser first, on RemoteFM1: <https://remotefm1.com/?fw=choralroot> (no FM-1 needed).
 
 **From the browser:** open the web installer at <https://quixotic7.github.io/ChoralRootFM1/webapp/installer/> in
 Chrome or Edge, connect the FM-1 and press Install. The button names the version it writes (the newest), and the
@@ -215,7 +213,7 @@ panel mock-ups (made with the [ChoralRoot FM-1 designer](https://github.com/Quix
 | `docs/INTEGRATION.md` | how the engine, the screens and Felucca's sound are wired together |
 | `firmware/` | the firmware: Felucca's `hal/`, `src/` and `loader/`, plus ChoralRoot's `src/cr_*.c` |
 | `tools/` | Felucca's build, generators, installer; `tools/emu/` the Mac emulator |
-| `tools/emu/web/` | the emulator built for the browser (Emscripten) |
+| `tools/emu/wasm/` | the emulator's WebAssembly modules, for the tests (Emscripten) |
 | `tests/` | host tests; `tests/cr_*` are ChoralRoot's |
 | `web/` | the landing page (`web/site/`), the web installer and `make_site.py` (the GitHub Pages site) |
 | `.github/workflows/` | `release.yml` builds the package on a tag, `pages.yml` publishes the site |

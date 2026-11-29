@@ -12,7 +12,7 @@ export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib   # Pillow finds libraqm for
 python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'   # build/gen/*.h
 cc -O2 -w -Ibuild/gen -Ifirmware/src -o build/host/fm6_test tests/fm6_test.c -lm && build/host/fm6_test   # a host test
 sh tools/emu/build.sh && build/host/emu          # the Mac emulator (tools/emu/README.md)
-sh tools/emu/web/build_web.sh                    # the browser emulators, the FM-1's and the SMK-37's (needs the Emscripten SDK: tools/emu/README.md "Browser build")
+sh tools/emu/wasm/build_wasm.sh                  # the emulator as WebAssembly, for two tests (needs the Emscripten SDK: tools/emu/README.md "WebAssembly modules")
 sh tools/layout/build_layout.sh && python3 tools/layout/make_page.py   # the layout viewer: build/layout-web/index.html (Emscripten; docs/LAYOUT-TOOL.md)
 sh tests/run_cr_tests.sh                         # the ChoralRoot engine tests
 sh tests/run_cr_draw.sh                          # renders every mock-up screen to build/cr_screens/
@@ -153,8 +153,7 @@ tests/run_tests.sh           # the host tests alone
 
 `tests/run_all.sh` runs `./build.sh`, then every suite of docs/HANDOFF.md "Verification" with its documented
 command, side by side where they share no file (logs in `build/scratch/logs/`), and ends `ALL SUITES PASSED`
-(exit 0) or names the suites that failed (exit 1); `--only name,name` runs some, `--list` names them, `CR_VERSION`
-is the version the browser emulator is built as. Each script still runs alone as before.
+(exit 0) or names the suites that failed (exit 1); `--only name,name` runs some, `--list` names them. Each script still runs alone as before.
 
 The host test programs are compiled through `tests/hostcc.sh`, which keeps a program only when its compile command
 and the sha256 of every file it was compiled from are unchanged (`HOSTCC_FORCE=1`: compile everything); the tests
@@ -281,8 +280,7 @@ the installer with the one in `web/releases.json`).
    package of every other version in `web/releases.json` from that version's release (the installer offers them
    all, and a browser cannot fetch a release asset itself: the download has no CORS headers, so the site hosts
    them under `firmware/`), and the single-core package of every version whose entry has `sha256_1core`, checks
-   each against the sha256 in `web/releases.json`, builds the
-   browser emulator (`tools/emu/web/build_web.sh`, Emscripten; the site's `emu/`), runs
+   each against the sha256 in `web/releases.json`, runs
    `web/make_site.py ... --packages build/packages --require-all` and deploys the site to
    <https://quixotic7.github.io/ChoralRootFM1/>. A release published by hand starts it
    too. Versions with a suffix (`1.1-rc1`) leave the site as it is. The job fails, naming the version, when a
@@ -299,8 +297,7 @@ and, in `web/releases.json`, the entry first with `"beta": true` (`tests/release
 is a GitHub pre-release and release.yml publishes the site as for a final one (other suffixes, `-rc1`, do not). The
 installer hides betas until "Show beta releases" is ticked (remembered per browser); its default stays the newest
 stable entry, and the landing page presents that one (its version line, "New in", Install sentence, Download button
-and command line; `web/make_site.py front()`). The browser emulator is built from the tag, so it runs the beta: the
-landing page says so in one line under "Try it first" (`emu_line()`, from `emu/version.txt`). For X.Y final, add its entry above the beta (the
+and command line; `web/make_site.py front()`). For X.Y final, add its entry above the beta (the
 beta's entry may stay as an older choice or be removed with its packages no longer offered). A later beta of the same
 version (`0.22-beta2`) goes first the same way and the earlier one stays below it, still behind the switch (pages.yml
 fetches both of its packages from its own release); the later beta's notes open with what is new since the earlier
