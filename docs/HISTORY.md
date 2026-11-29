@@ -8926,3 +8926,11 @@ copied once with i == 3, one byte past crd_flt / crd_drv, and the drums kept Fil
 said. The loop braced; tests/cr_backup_test.c checks the three values reach crd_lvl / crd_flt / crd_drv (it fails
 without the braces). A build of the firmware with -Wmisleading-indentation alone (the tests build with -w) finds no
 other such loop.
+
+3y326. **PR #77 (geekbleek): Bluetooth links to a CME WIDI hold at range.** hw_widening rounds up with a 16 us floor (a
+WIDI's SCA 50 ppm at 7.5 ms got 4 us), the peripheral's steady window is 2 x widening + 50 (was 50) and a connection
+update's first window is longer by the widening: charlesvestal/fm1-base 0eec347808 (w0ts/optimist#17), without its
+good-CRC-only supervision (ChoralRoot has its own check, 3y245). The central's windows are as they were. geekbleek's
+SMK-37 Elite and a WIDI Core: 30+ ft for 8 minutes with no link lost (0.46-smk37 dropped beyond a few feet); not run on
+an FM-1. Added at the merge: upstream's check of the steady window and one of hw_widening in tests/ble_driver_test.c
+(both fail with the driver before the PR), and fm1-base in LICENSING.md.

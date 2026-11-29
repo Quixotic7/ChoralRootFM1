@@ -827,6 +827,12 @@ static void run(int kind, int opt, uint32_t ticks0, uint32_t events, const char 
 int main(void)
 {
     run(C_MAC, O_QUIRK, 1000u, 2100u, "§8.2 engine (FM-1 first-event quirk), a Mac");
+    /* PR 77 (the check from charlesvestal/fm1-base 0eec347808): a peripheral's receive window after the first packet is
+     * 2 x widening + 50 (HW §21's table); a flat 50 closed it 50 - widening after the anchor (w0ts/optimist#17) */
+    check("steady window: 2 x widening + 50 (30 ms, SCA 250 ppm: widening 30), WINCNTL2 50",
+          CB->wincntl[0] == 110u && CB->wincntl[1] == 0u && CB->wincntl2 == 50u);
+    check("widening: at least 16 us (a CME WIDI: 7.5 ms, SCA 50 ppm), rounded up (45 ms, SCA 250 ppm: 44)",
+          hw_widening(6, 5) == 16u && hw_widening(36, 1) == 44u);
     run(C_MAC, 0, 1000u, 2100u, "§8.2 engine (the emulator's model), a Mac");
     run(C_MAC, O_QUIRK | O_LOSS, 1000u, 2100u, "§8.2 engine, a Mac, packets lost both ways");
     run(C_WAITS, O_QUIRK, 1000u, 2100u, "§8.2 engine, a central that waits");
