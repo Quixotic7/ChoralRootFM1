@@ -886,6 +886,13 @@ When nothing is being stepped (no keys held, or Strum, Slop, Harp) the picker st
 Outside the layer **KNOB 3** turns the mode's main parameter (the strum rate, the slop amount, the arp division,
 the pattern, the harp rate). An arpeggio stops when you let go of the keys; switch LATCH on to keep it running.
 
+**Switching while a chord sounds** (new after 0.46). A PERF tap, another mode picked or a knob turned while you hold
+a chord changes how the **next** chord plays: the chord you hold goes on as it is. So you can strum one chord, tap
+PERF, and play the next one straight, without the held chord being struck again. A strum still under way finishes.
+An arpeggio or a pattern is the exception: it starts as soon as you switch to it, and stops as soon as you switch
+away (the chord you hold then plays straight, or strums). Options > Perform Switch set to **Restart** brings back
+how it worked until 0.46: every switch strikes the held chord again in the new way.
+
 ### Chord and Bass Perform (new in 0.34)
 
 The chords and the bass each have a performance mode of their own, so slow sustained chords can sit over an
@@ -2012,6 +2019,7 @@ settings it holds. (This is remembered until power-off; a fresh start opens the 
 | **Play Style** | Simple, Advanced, Free | Simple | what chord keys do while a root is held ([Play styles](#play-styles)) |
 | **Extension Addition** | Add Note, Play Chord | Add Note | in Advanced and Free: an extension adds its note, or replays the chord |
 | **Secret Chords** | Off, Simple, All | Off | two chord types together make a third chord ([Secret chords](#secret-chords)) |
+| **Perform Switch** | Next Chord, Restart | Next Chord | new after 0.46. Next Chord: switching Perform, its mode or a knob leaves the chord you hold as it is, and the next chord plays the new way (an arpeggio or a pattern still starts and stops at once). Restart: the held chord is struck again, as until 0.46 ([Performance modes](#7-performance-modes), "Switching while a chord sounds"). Kept by the global save (SAVE held) |
 
 **Chords**
 

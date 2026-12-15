@@ -527,7 +527,8 @@ enum {
     CRE_PKEY,         /* a progression trigger (cr_prog_key): a: the trigger 0..47, b: vel, v: down | key i << 1 (0..47)
                        * | the progression << 7 (0..15) */
     CRE_PROGHUM,      /* v: Humanize 0..100 % (cr_set_prog_humanize) */
-    CRE_PROGTR        /* v: the progression's own Transpose -24..24 (cr_set_prog_transpose) */
+    CRE_PROGTR,       /* v: the progression's own Transpose -24..24 (cr_set_prog_transpose) */
+    CRE_PERF_RESTART  /* v: Options > Perform Switch, 0 Next Chord / 1 Restart (cr_set_perform_restart) */
 };
 /* CRE_LOOP's operations */
 enum { LP_REC, LP_PLAY, LP_UNDO, LP_CLEAR, LP_SET, LP_QUEUE, LP_CONF, LP_METRO,
@@ -650,6 +651,7 @@ static void cr_apply(const cr_ev_in_t *e)
     case CRE_PKEY: cr_prog_key(&cr, e->a, (uint8_t)((e->v >> 7) & 15), (uint8_t)((e->v >> 1) & 63), e->b, e->v & 1); break;
     case CRE_PROGHUM: cr_set_prog_humanize(&cr, e->v); break;
     case CRE_PROGTR: cr_set_prog_transpose(&cr, e->v); break;
+    case CRE_PERF_RESTART: cr_set_perform_restart(&cr, e->v); break;
     case CRE_MOD: cr_mod_ex(&cr, (cr_mod_t)e->a, e->v, e->b); break;
     case CRE_MODLOCK: cr_mod_lock(&cr, e->v); break;
     case CRE_MODTOUCH: cr_mod_touch(&cr, (uint8_t)e->v); break;

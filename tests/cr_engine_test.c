@@ -1115,6 +1115,95 @@ static void s_strum(void)
     cr_set_tempo(&C, 120); cr_set_perform(&C, 0); clear();
 }
 
+/* Options > Perform Switch (cr_set_perform_restart; the request of 2026-12-15: "turn strum on/off without
+ * re-triggering ... it continues playing current chord until a new one is pressed"). Next Chord, the default: a held
+ * chord goes on as it is when Perform or the mode switches between plain, Strum, Slop and Harp; the next chord plays
+ * the new way; a strum under way finishes. An arpeggio still starts and stops at once. Restart: as before. Every
+ * case ends with no note left sounding (a chord started one way and released the other) */
+static void s_perfswitch(void)
+{
+    char got[128];
+    fresh("perform switch");
+    ok(!C.pf_restart, "Perform Switch: Next Chord by default");
+    MD(CR_MOD_MAJ);
+    /* plain -> Strum under a held chord: nothing new; the next chord strums */
+    K(48, 1); step(50); clear();
+    cr_set_perform(&C, 1); step(300);
+    ok(nlog == 0, "Strum on under a held plain chord: no note on or off");
+    R(48, 1); step(20);
+    ok(sounding() == 0 && count('-', 0) == 3, "... its release ends the plain chord's three notes");
+    clear(); K(48, 1); step(200);
+    {
+        int idx[8], n = ons(idx, 8, 0);
+        ok(n == 3 && LOG[idx[2]].t - LOG[idx[0]].t > 60000u, "... the next chord strums");
+    }
+    /* Strum -> plain under a held, finished strum: nothing new; the next chord is plain */
+    clear(); cr_set_perform(&C, 0); step(300);
+    ok(nlog == 0, "Strum off under a held strummed chord: no note on or off");
+    R(48, 1); step(20);
+    ok(sounding() == 0 && count('-', 0) == 3, "... its release ends the strummed notes");
+    clear(); K(48, 1); step(5);
+    {
+        int idx[8], n = ons(idx, 8, 0);
+        ok(n == 3 && LOG[idx[2]].t == LOG[idx[0]].t, "... the next chord plays plain, all at once");
+    }
+    R(48, 1); step(20);
+    /* Strum off half way through a strum: the strum finishes, nothing is cut */
+    cr_set_perform(&C, 1); clear();
+    K(48, 1); step(50); cr_set_perform(&C, 0); step(200);
+    ok(count('+', 0) == 3 && count('-', 0) == 0, "Strum off half way: the strum finishes, nothing cut");
+    clear(); R(48, 1); step(20);
+    ok(sounding() == 0 && count('-', 0) == 3, "... its release ends all three");
+    /* Strum -> Harp (both finite) under a held strum: nothing new until the harp's own gates; Strum Range 2 octaves:
+     * Add Note under Perform off ends the notes outside the new chord */
+    cr_set_perform(&C, 1); cr_set_param(&C, CR_PM_STRUM, CR_P_RANGE, 2);
+    K(48, 1); step(300); clear();
+    cr_set_perform_mode(&C, CR_PM_SLOP); step(300);
+    ok(nlog == 0, "Strum to Slop under a held chord: no note on or off");
+    cr_set_perform(&C, 0); step(50); clear();
+    R(48, 1); step(20);
+    ok(sounding() == 0 && count('-', 0) == 6, "... released under Perform off: the two octaves' six notes end");
+    cr_set_param(&C, CR_PM_STRUM, CR_P_RANGE, 1); cr_set_perform_mode(&C, CR_PM_STRUM);
+    /* an arpeggio still starts and stops at once */
+    cr_set_perform_mode(&C, CR_PM_ARP); cr_set_param(&C, CR_PM_ARP, CR_P_HOLD, 0);
+    K(48, 1); step(50); clear();
+    cr_set_perform(&C, 1); step(600);
+    ok(count('+', 0) >= 2, "Arpeggiate on under a held plain chord: the arpeggio starts at once");
+    clear(); cr_set_perform(&C, 0); step(300);
+    ok(count('+', 0) == 3 && sounding() == 3, "Arpeggiate off under a held chord: the plain chord at once");
+    R(48, 1); step(20);
+    ok(sounding() == 0, "... released clean");
+    cr_set_perform(&C, 1); K(48, 1); step(600); clear();
+    cr_set_perform_mode(&C, CR_PM_STRUM); step(300);
+    ok(count('+', 0) == 3, "Arpeggiate to Strum under a held chord: the running arpeggio becomes a strum");
+    R(48, 1); step(400);
+    ok(sounding() == 0, "... released clean");
+    /* the bass: Bass Perform on Strum, Perform switched under a held chord */
+    cr_set_bass(&C, 1); cr_set_perform_part(&C, CR_PF_BASS, 1); cr_set_perform_mode_ex(&C, CR_PF_BASS, CR_PM_STRUM);
+    K(48, 1); step(300); clear();
+    cr_set_perform(&C, 0); step(200);
+    ok(nlog == 0, "bass and chord strummed, Perform off under the held chord: no note on or off");
+    R(48, 1); step(20);
+    ok(sounding() == 0, "... the release ends the chord's and the bass's strums");
+    cr_set_perform(&C, 0); K(48, 1); step(50); clear();
+    cr_set_perform(&C, 1); step(300);
+    ok(nlog == 0, "plain chord and bass note, Perform on: no note on or off");
+    R(48, 1); step(20);
+    ok(sounding() == 0, "... released clean");
+    cr_set_perform_part(&C, CR_PF_BASS, 0); cr_set_bass(&C, 0); cr_set_perform(&C, 0);
+    /* Restart: as before Perform Switch */
+    cr_set_perform_restart(&C, 1);
+    K(48, 1); step(50); clear();
+    cr_set_perform(&C, 1); step(200);
+    ok(count('-', 0) == 3 && count('+', 0) == 3, "Restart: Strum on under a held chord strums it again");
+    clear(); cr_set_perform(&C, 0); step(20);
+    on_notes_sorted(got, 0);
+    ok(!strcmp(got, "48 52 55") && count('-', 0) == 3, "Restart: Strum off plays it plain again");
+    R(48, 1); step(20); MU(CR_MOD_MAJ);
+    ok(sounding() == 0, "Restart: released clean");
+    cr_set_perform_restart(&C, 0);
+}
+
 static void s_arp(void)
 {
     int idx[256], n, k, all;
@@ -1429,16 +1518,23 @@ static void s_live(void)
         ok(all, "... consecutive steps 428-429 ms apart");
     }
     R(48, 1); step(600); cr_set_tempo(&C, 120); cr_set_param(&C, CR_PM_ARP, CR_P_RETRIG, 1); clear();
-    /* finite performance parameters refresh from the held chord */
+    /* finite performance parameters: Perform Switch Next Chord (the default) leaves the held strum as it is; Restart
+     * refreshes it from the held chord (before Perform Switch) */
     cr_set_perform_mode(&C, CR_PM_STRUM);
+    K(48, 1); step(150); clear();
+    cr_set_param(&C, CR_PM_STRUM, CR_P_RANGE, 2); step(250);
+    ok(nlog == 0, "Next Chord: a finite parameter changed under a held strum plays nothing");
+    R(48, 1); step(300); cr_set_param(&C, CR_PM_STRUM, CR_P_RANGE, 1);
+    cr_set_perform_restart(&C, 1);
     K(48, 1); step(150); clear();
     cr_set_param(&C, CR_PM_STRUM, CR_P_RANGE, 2); step(250);
     {
         int upper = 0;
         for (k = 0; k < nlog; k++) if (LOG[k].k == '+' && LOG[k].note >= 60) upper = 1;
-        ok(upper, "finite performance parameters refresh from the held chord");
+        ok(upper, "Restart: finite performance parameters refresh from the held chord");
     }
     R(48, 1); step(300); cr_set_param(&C, CR_PM_STRUM, CR_P_RANGE, 1);
+    cr_set_perform_restart(&C, 0);
     cr_set_perform(&C, 0); MU(CR_MOD_MAJ);
     ok(C.perform_mode == CR_PM_STRUM && !C.perform_on, "live params end state reset");
     ok(cr_get_param(&C, CR_PM_ARP, CR_P_GATE) == 70 && cr_get_param(&C, CR_PM_HARP, CR_P_RANGE) == 3
@@ -3062,7 +3158,7 @@ static void run_suite(uint32_t tick_us, uint32_t base_ms, const char *tag)
     cr_init(&C, &OUT);
     cr_tick(&C, now_ms());
     s_keyboard(); s_sticky(); s_chords(); s_panic(); s_voicing(); s_bass(); s_keymode(); s_pads();
-    s_secret(); s_advanced(); s_free(); s_lock(); s_strum(); s_arp(); s_arp_first(); s_transport(); s_bassperf(); s_bassfollow(); s_pattern(); s_live(); s_streams();
+    s_secret(); s_advanced(); s_free(); s_lock(); s_strum(); s_perfswitch(); s_arp(); s_arp_first(); s_transport(); s_bassperf(); s_bassfollow(); s_pattern(); s_live(); s_streams();
     s_bassmodes(); s_transpose(); s_single(); s_keyplays(); s_snap(); s_orphans(); s_loopvoice(); s_queries(); s_limits(); s_torture();
     s_sixth();
     s_fm1();

@@ -3453,7 +3453,7 @@ run cr_opt_keys --wav "$OUT/cr_opt_keys.wav"
 L="$OUT/cr_opt_keys.log"
 dl() { LC_ALL=C grep -a "^  $1" "$L" | sed -n "$2p"; }   # dl PREFIX N: the Nth dump's line that starts with PREFIX
 oe() { dl 'options:' "$1" | sed 's/^  options: //'; }
-[ "$(oe 1)" = "open 1 entry 2 of 3 'Secret Chords' value 'Simple'" ] && dl 'cr: voices' 1 | grep -q 'notes-out 0 ' &&
+[ "$(oe 1)" = "open 1 entry 2 of 4 'Secret Chords' value 'Simple'" ] && dl 'cr: voices' 1 | grep -q 'notes-out 0 ' &&
     dl 'cr: voices' 2 | grep -q '^  cr: voices 1 pending 0 notes-out 3 chord DM sounding 1 notes 62 66 69' &&
     dl 'loopv:' 2 | grep -q 'stream-notes main 3 ' && ! has 'expect.*FAILED' "$L" &&
     ok "MAJ + D4 with the menu open: D major sounds (62 66 69), three notes out on MIDI" \
@@ -3481,27 +3481,28 @@ echo "$wc_" | grep -q ": 0 jumps > 0.5 FS, 0 silent holes mid-sound, 0 clicks" &
     ok "no jump, no silent hole, no click at either change (5.3 .. 8.3 s)" || bad "Output switched under a chord struck in the menu: $wc_"
 sh_() { dl 'settings:' "$1" | sed -n 's/.* now \([0-9A-F]*\) .*/\1/p'; }
 echo "$(oe 8)" | grep -q "'Reset Settings' value 'OCT+ again: reset'" && [ "$(oe 9)" = "$(oe 8)" ] && [ -n "$(sh_ 8)" ] && [ "$(sh_ 9)" = "$(sh_ 8)" ] &&
-    echo "$(oe 10)" | grep -q "^open 0 " && [ "$(oe 47)" = "open 1 entry 2 of 3 'Secret Chords' value 'Simple'" ] &&
+    echo "$(oe 10)" | grep -q "^open 0 " && [ "$(oe 48)" = "open 1 entry 2 of 4 'Secret Chords' value 'Simple'" ] &&
     ! grep -aq 'settings reset' "$L" &&
     ok "Reset Settings asked (OCT+ once): five keys neither confirm nor cancel it; OCT- leaves, nothing was reset (Secret Chords still Simple)" \
-    || bad "Reset Settings and the keys: '$(oe 8)' / '$(oe 9)' / '$(oe 10)' / '$(oe 47)'"
+    || bad "Reset Settings and the keys: '$(oe 8)' / '$(oe 9)' / '$(oe 10)' / '$(oe 48)'"
 echo "$(oe 11)" | grep -q "^open 1 entry 2 of 3 'Calibrate'" && ! grep -aq '^calib:' "$L" && ok "Calibrate: no key starts it" \
     || bad "Calibrate and the keys: '$(oe 11)' $(grep -a -m1 '^calib:' "$L")"
 n=0; d=12
-for gs in 3 6 6 8 4 4 3; do                         # (3y290) each group's entries, in the walk's order (Classic)
+for gs in 4 6 6 8 4 4 3; do                         # (3y290) each group's entries, in the walk's order (Classic)
     i=0
     while [ $i -lt $gs ]; do
         echo "$(oe $d)" | grep -q "^open 1 entry $i of $gs '" && n=$((n + 1))
         i=$((i + 1)); d=$((d + 1))
     done
 done
-[ $n = 34 ] && [ "$(oe 46)" = "open 1 entry 7 of 8 'Reset Settings' value 'all options to default'" ] &&
-    echo "$(oe 17)" | grep -q "entry 2 of 6 '6th with 7th' value 'In place'" && echo "$(oe 12)" | grep -q "entry 0 of 3 'Play Style'" &&
-    echo "$(oe 22)" | grep -q "entry 1 of 6 'Key Touch' value 'Fixed'" && echo "$(oe 24)" | grep -q "entry 3 of 6 'Velocity Curve' value '0'" &&
-    echo "$(oe 25)" | grep -q "entry 4 of 6 'Aftertouch Sens' value 'Mid'" && echo "$(oe 30)" | grep -q "entry 3 of 8 'Raw Chord Sound'" &&
-    dl 'options group:' 30 | grep -q "in 1 group 'MIDI'" && dl 'options group:' 46 | grep -q "in 0 group 'Reset Settings'" &&
-    ok "every entry, group by group (3y290: SELECT moves in a group, OCT- to the group list, SELECT, OCT+ into the next): Play 3, Chords 6 (Classic: no SUS Window), Keys 6, MIDI 8, Screen 4, Audio 4, System 3, then Reset Settings, the group list's last item" \
-    || bad "the entries by group: $n of 34; '$(oe 46)'"
+[ $n = 35 ] && [ "$(oe 47)" = "open 1 entry 7 of 8 'Reset Settings' value 'all options to default'" ] &&
+    echo "$(oe 18)" | grep -q "entry 2 of 6 '6th with 7th' value 'In place'" && echo "$(oe 12)" | grep -q "entry 0 of 4 'Play Style'" &&
+    echo "$(oe 15)" | grep -q "entry 3 of 4 'Perform Switch' value 'Next Chord'" &&
+    echo "$(oe 23)" | grep -q "entry 1 of 6 'Key Touch' value 'Fixed'" && echo "$(oe 25)" | grep -q "entry 3 of 6 'Velocity Curve' value '0'" &&
+    echo "$(oe 26)" | grep -q "entry 4 of 6 'Aftertouch Sens' value 'Mid'" && echo "$(oe 31)" | grep -q "entry 3 of 8 'Raw Chord Sound'" &&
+    dl 'options group:' 31 | grep -q "in 1 group 'MIDI'" && dl 'options group:' 47 | grep -q "in 0 group 'Reset Settings'" &&
+    ok "every entry, group by group (3y290: SELECT moves in a group, OCT- to the group list, SELECT, OCT+ into the next): Play 4 (Perform Switch, 3y328), Chords 6 (Classic: no SUS Window), Keys 6, MIDI 8, Screen 4, Audio 4, System 3, then Reset Settings, the group list's last item" \
+    || bad "the entries by group: $n of 35; '$(oe 47)'"
 grep -aq '^loop: loop recorded (state 2 layers 1 events 1 ' "$L" && ok "a take played with the menu open is recorded (armed on the view, one chord)" \
     || bad "the looper with the Options open: $(grep -a '^loop:' "$L" | tail -2 | tr '\n' ' ')"
 silent_end cr_opt_keys

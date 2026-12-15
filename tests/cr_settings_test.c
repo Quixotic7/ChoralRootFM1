@@ -1188,13 +1188,13 @@ static void t_session(void)
         cr_session_seal(&P);
         ok(cr_session_import(&P, &P, CSS_SIZE) == 1 && !P.prog_vel, "session: Velocity 151 %: 100 %");
     }
-    ok(sizeof SD.rsv + 2u * sizeof SD.part[0].rsv + sizeof SD.rsv_end == 30u && sizeof SD.smk_master == 2u &&
+    ok(sizeof SD.rsv + 2u * sizeof SD.part[0].rsv + sizeof SD.rsv_end == 29u && sizeof SD.smk_master == 2u &&
        (const uint8_t *)SD.smk_master - (const uint8_t *)&SD == 22 && !SD.smk_master[0] && !SD.smk_master[1] &&
        &SD.smk_pedal - (const uint8_t *)&SD == 24 && !SD.smk_pedal &&
        &SD.smk_trs_off - (const uint8_t *)&SD == 25 && !SD.smk_trs_off &&
        (const uint8_t *)&SD.fx - (const uint8_t *)&SD == 68 &&
        CSS_NFXP - 29 == 0 && CSS_NP - 91 == 5,
-       "session: 30 bytes of reserve (31 until the progression's Transpose took byte 1011; 36 until the progressions took 5 of the end's, GitHub issue 64; 40 until the drums' block grew to 40 bytes, 3y304; 52 until it grew to 36, 3y303; 76 until it took 24 at byte 26; 118 until 0.34's Bass Perform took 42 of the end's; the SMK-37's MASTER at bytes 22, 23, 0 = not stored; its Pedal at byte 24, 0 = Sustain; its TRS MIDI Out at byte 25, 0 = On; 119 until the TRS jack, 120 until the pedal, 122 until issue 30, 126 until the routing took rsv_fx's last 4, 142 until 0.22's master filter took 16 of it), no free FX parameter entry of 29, 5 free part parameters");
+       "session: 29 bytes of reserve (30 until Perform Switch took byte 66, 3y328; 31 until the progression's Transpose took byte 1011; 36 until the progressions took 5 of the end's, GitHub issue 64; 40 until the drums' block grew to 40 bytes, 3y304; 52 until it grew to 36, 3y303; 76 until it took 24 at byte 26; 118 until 0.34's Bass Perform took 42 of the end's; the SMK-37's MASTER at bytes 22, 23, 0 = not stored; its Pedal at byte 24, 0 = Sustain; its TRS MIDI Out at byte 25, 0 = On; 119 until the TRS jack, 120 until the pedal, 122 until issue 30, 126 until the routing took rsv_fx's last 4, 142 until 0.22's master filter took 16 of it), no free FX parameter entry of 29, 5 free part parameters");
     ok(sizeof(css_drum_t) == 40u && (const uint8_t *)&SD.drum - (const uint8_t *)&SD == 26 && !SD.drum.ver &&
        !SD.drum.preset && CSS_DRUM_VERSION == 3u && (const uint8_t *)SD.drum.cho - (const uint8_t *)&SD == 50 &&
        (const uint8_t *)SD.drum.flt - (const uint8_t *)&SD == 59,
@@ -1305,6 +1305,8 @@ static void t_session(void)
        offsetof(css_fx_t, par) == 12 && CSS_FXP_XQ_LOW == 31 && CSS_FXP_XQ_ON == 34 && CSS_FXE_FILTER == 7 &&
        CSS_FXP_XF_ORDER == 35 && CSS_FXP_XF_RMODE == 36 && CSS_FXE_ROUTE == 8,
        "session FX: the block's new entries took rsv_fx's bytes (0.22's four, the routing's one): every field before and after them where it was");
+    ok(offsetof(cr_session_t, perf_restart) == 66 && offsetof(cr_session_t, rsv) == 67 && offsetof(cr_session_t, fx) == 68,
+       "session: Options > Perform Switch took the reserve's first byte (66); the fx block where it was");
     cr_session_seal(&SX);
     ok(cr_session_import(&SR, &SX, sizeof SX) == 1 && SR.fx.n == CSS_NFXP && cr_session_fx_get(&SR, 200, &v) && v == -5,
        "session FX: a full block round-trips");

@@ -1803,7 +1803,7 @@ static const int16_t CMV_SETL[] = {CMV_S_VMODE, CMV_S_VFIX,   /* the pads, then 
                                    CMV_S_SWING, CMV_S_K + K_L_QUANT, CMV_S_K + K_L_RATE, CMV_S_STEPS, CMV_S_K + K_L_LEN,
                                    CMV_S_K + K_L_CIN, CMV_S_K + K_L_BEAT, CMV_S_K + K_L_LEVEL, CMV_S_K + K_L_MODE,
                                    CMV_S_K + K_TEMPO,
-                                   O_STYLE, O_EXTADD, O_SECRET, O_SUSWIN, O_FULLSHORT, O_SIXTH,
+                                   O_STYLE, O_EXTADD, O_SECRET, O_PERFSW, O_SUSWIN, O_FULLSHORT, O_SIXTH,
                                    O_BASSMODE, O_SINGLE, O_SPLIT, O_CH_MAIN, O_CH_BASS, O_CLOCK, O_MIDI_CC};
 static const int16_t *cmv_list(uint32_t *n)
 {

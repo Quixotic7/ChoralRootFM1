@@ -210,6 +210,9 @@ typedef struct {
     uint8_t perf_parts, bperf_mode;
     uint8_t bfollow;                 /* the bass Follows (after 0.34): it performs in the chord's mode with its parameters,
                                       * and only while the chord part performs too (its PERF layer not on Off) */
+    uint8_t pf_restart;              /* Options > Perform Switch (cr_set_perform_restart): 0 Next Chord, the default: a
+                                      * switch of Perform, its mode or a parameter leaves a strummed / plain chord sounding
+                                      * as it is; 1 Restart: every sounding chord starts again (before it) */
     int16_t bpar[CR_PM_COUNT][CR_P_COUNT];
     /* runtime */
     cr_out_t out;
@@ -333,6 +336,12 @@ void cr_set_param_ex(cr_t *c, int part, cr_pmode_t m, cr_param_t p, int value);
 int  cr_get_param_ex(const cr_t *c, int part, cr_pmode_t m, cr_param_t p);
 int  cr_param_default(cr_pmode_t m, cr_param_t p);  /* what cr_init gives both parts */
 void cr_set_perform_follow(cr_t *c, int on);       /* the bass part Follows the chord's mode and parameters (bfollow) */
+/* Options > Perform Switch (the feature request of 2026-12-15: "turn strum on/off without re-triggering"): 0, Next
+ * Chord (the default), a chord sounding plain or strummed (Strum, Slop, Harp) goes on as it is when Perform, a part's
+ * mode, Off / Follow or a parameter changes; the change plays from the next chord. A strum under way finishes. An
+ * arpeggio or a pattern (clocked) still starts or stops at once: one that runs is stopped, one switched to starts.
+ * 1, Restart: every sounding chord starts again in the new state, as before */
+void cr_set_perform_restart(cr_t *c, int on);
 void cr_set_sticky(cr_t *c, int on);               /* latch (Sticky Keys) */
 void cr_set_tempo(cr_t *c, int bpm);               /* 20..300; rephases clocked voices */
 void cr_set_stream(cr_t *c, cr_stream_t s, int enabled);   /* gates new gestures; owners finish */

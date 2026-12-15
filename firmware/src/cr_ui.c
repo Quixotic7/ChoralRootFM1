@@ -651,6 +651,9 @@ static struct {
     uint8_t smk_pedal;                    /* Options > Pedal: the pedal jack 0 Sustain, 1 Expression (the session's:
                                            * cr_settings.h smk_pedal; cr_smk_pedal) */
 #endif
+    uint8_t perf_restart;                 /* Options > Perform Switch: 0 Next Chord (the default: a switch of Perform, its
+                                           * mode or a parameter plays from the next chord), 1 Restart (the sounding
+                                           * chord starts again, as before); the session's: cr_settings.h perf_restart */
 } cs;
 
 /* the layout (docs/CHORD-LAYOUT.md): Classic unless Options > Chord Keys says FM-1 (never on the SMK-37: its chord keys
@@ -1283,6 +1286,7 @@ static void cu_route(void)                        /* Options > MIDI: channels an
 
 /* ------------------------------------------------------------- Options --- */
 enum { O_STYLE, O_EXTADD, O_SECRET,
+       O_PERFSW,                          /* Perform Switch (cr_engine.h cr_set_perform_restart; the session's) */
        O_LAYOUT, O_SUSWIN, O_FULLSHORT, O_MIDI_KEYS,   /* the chord layouts (0.24, docs/CHORD-LAYOUT.md): together, after
                                           * Secret Chords (the owner, 2026-10-16) */
        O_SIXTH, O_VEL, O_TOUCH, O_VSENS, O_VCURVE, O_ATSENS,
@@ -1310,7 +1314,7 @@ enum { O_STYLE, O_EXTADD, O_SECRET,
        O_SAFE, O_ERASE,
        O_N };
 #define O_N_NORMAL O_SAFE                 /* Safe Mode and Flash Data: listed in SAFE MODE only (core.h cr_safe) */
-static const char *const O_NAME[O_N] = {"Play Style", "Extension Addition", "Secret Chords",
+static const char *const O_NAME[O_N] = {"Play Style", "Extension Addition", "Secret Chords", "Perform Switch",
     "Chord Keys", "SUS Window", "Full K Shorts", "MIDI Keys", "6th with 7th",
     "Velocity", "Key Touch", "Velocity Sens", "Velocity Curve", "Aftertouch Sens",
 #if BOARD_SMK37
@@ -1334,7 +1338,7 @@ static const char *const O_NAME[O_N] = {"Play Style", "Extension Addition", "Sec
     "Calibrate Wheels",
 #endif
     "Reset Settings", "Safe Mode", "Flash Data"};
-static const int16_t O_MAX[O_N] = {2, 1, 2, 1, 10, 1, 16, 1, 127, CU_TOUCH_MAX, 2, CU_VCURVE_MAX, CU_ATSENS_MAX,
+static const int16_t O_MAX[O_N] = {2, 1, 2, 1, 1, 10, 1, 16, 1, 127, CU_TOUCH_MAX, 2, CU_VCURVE_MAX, CU_ATSENS_MAX,
 #if BOARD_SMK37
                                    1,
 #endif
@@ -1408,6 +1412,7 @@ static int32_t opt_get(uint32_t o)
     case O_STYLE: return cs.playstyle;
     case O_EXTADD: return cs.extadd;
     case O_SECRET: return cs.secret;
+    case O_PERFSW: return cs.perf_restart;
     case O_LAYOUT: return cs.layout;
     case O_SUSWIN: return (cs.suswin - 30) / 5;
     case O_FULLSHORT: return cs.full_short;
@@ -1458,6 +1463,7 @@ static void opt_set(uint32_t o, int32_t v)
     case O_STYLE: cs.playstyle = (uint8_t)v; cr_post(CRE_PLAYSTYLE, 0, 0, v); break;
     case O_EXTADD: cs.extadd = (uint8_t)v; cr_post(CRE_EXTADD, 0, 0, v); break;
     case O_SECRET: cs.secret = (uint8_t)v; cr_post(CRE_SECRET, 0, 0, v); break;
+    case O_PERFSW: cs.perf_restart = (uint8_t)v; cr_post(CRE_PERF_RESTART, 0, 0, v); break;
     case O_LAYOUT: cu_layout_set((uint32_t)v); break;
     case O_SUSWIN: cs.suswin = (uint8_t)(30 + 5 * v); break;
     case O_FULLSHORT: cu_fsc_set((uint32_t)v); break;
@@ -1595,6 +1601,7 @@ static void opt_text(uint32_t o, char *d, uint32_t n)
     case O_STYLE: cu_cpy(d, STYLE[v % 3], n); break;
     case O_EXTADD: cu_cpy(d, EXTADD[v & 1], n); break;
     case O_SECRET: cu_cpy(d, SECRET[v % 3], n); break;
+    case O_PERFSW: cu_cpy(d, v ? "Restart" : "Next Chord", n); break;
     case O_LAYOUT: cu_cpy(d, v ? "FM-1" : "Classic", n); break;
     case O_SUSWIN: cu_int(d, 30 + 5 * v, 0, n); cu_cat(d, " ms", n); break;
     case O_FULLSHORT: cu_cpy(d, ONOFF[v & 1], n); break;
@@ -1778,7 +1785,7 @@ enum { CU_G_PLAY, CU_G_CHORDS, CU_G_KEYS, CU_G_MIDI, CU_G_SCREEN, CU_G_AUDIO, CU
 static const char *const CU_G_NAME[CU_G_N + 1] = {"Play", "Chords", "Keys", "MIDI", "Screen", "Audio", "System",
                                                   "Safe Mode", "Reset Settings"};
 static const uint8_t O_ORD[] = {
-    O_STYLE, O_EXTADD, O_SECRET, CU_G_END,
+    O_STYLE, O_EXTADD, O_SECRET, O_PERFSW, CU_G_END,
     O_LAYOUT, O_SUSWIN, O_FULLSHORT, O_SIXTH, O_BASSMODE, O_SINGLE, O_SPLIT, CU_G_END,
     O_VEL, O_TOUCH, O_VSENS, O_VCURVE, O_ATSENS, O_HOLD,
 #if BOARD_SMK37

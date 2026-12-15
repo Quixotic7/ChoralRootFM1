@@ -5,9 +5,9 @@
 #   3 after more roots tapped: still entry 2                            4 B3 tapped in the menu: LOCK on
 #   5 / 6 / 7 a chord struck in the menu, Output Clean -> Classic -> Clean under it (60 ms after each turn)
 #   8 Reset Settings asked (OCT+ once)   9 after keys played: still asked, nothing reset   10 OCT-: the menu closed
-#   11 Calibrate with keys played: not started     12 .. 45 every entry, group by group (SELECT, OCT+, OCT-; 3y290)
-#   46 Reset Settings, the group list's last item
-#   47 Secret Chords still Simple (no reset happened)   48 a take recorded from inside the menu   49 silent
+#   11 Calibrate with keys played: not started     12 .. 46 every entry, group by group (SELECT, OCT+, OCT-; 3y290;
+#   Play's Perform Switch, 15, since 3y328)   47 Reset Settings, the group list's last item
+#   48 Secret Chords still Simple (no reset happened)   49 a take recorded from inside the menu   50 silent
 keys classic                  # (0.25.1: FM-1 is the default; this script was written for the Classic chord keys)
 wait 500
 btn GLO 80
@@ -100,6 +100,9 @@ knob SELECT +1
 wait 120
 dump
 knob SELECT +1
+wait 120
+dump
+knob SELECT +1                # (Perform Switch, Play's entry 3)
 wait 120
 dump
 btn OCT- 30

@@ -1451,11 +1451,21 @@ void cr_panic(cr_t *c)
 
 /* ---------------------------------------------------------- settings --- */
 /* a part's performance changed (Perform on / off, the part on / off, its mode): every voice sounding plays it anew */
+/* a part switched (Perform, its mode, Off / Follow): its sounding chords start again in the new state. With Perform
+ * Switch on Next Chord (pf_restart 0) a chord that is plain or a strum / slop / harp and stays one of those goes on as
+ * it is (a strum under way finishes; its release ends whatever it holds, cr_own_t); only a clocked one (an arpeggio, a
+ * pattern), running or switched to, starts again */
+static int crx_pf_clocked(const cr_t *c, int part)
+{
+    int m = crx_pf_mode(c, part);
+    return crx_pf_on(c, part) && (m == CR_PM_ARP || m == CR_PM_PATTERN);
+}
 static void crx_restart_sounding_voices(cr_t *c, int part)
 {
-    int i;
+    int i, clocked = crx_pf_clocked(c, part);
     for (i = 0; i < CR_NVOICE; i++) {
         if (!c->v[i].used) continue;
+        if (!c->pf_restart && !clocked && !c->v[i].pf[part].clk.on) continue;   /* (Next Chord) */
         if (part == CR_PF_CHORD) { crx_main_voice(c, i, 0); crx_main_voice(c, i, 1); }
         else if (c->v[i].bass.live) { crx_bass_release(c, i); crx_bass_start(c, i); }
     }
@@ -1582,6 +1592,7 @@ void cr_set_perform_mode_ex(cr_t *c, int part, cr_pmode_t m)
     crx_latch_sync(c);   /* leaving a Hold mode releases latched voices */
 }
 void cr_set_perform_mode(cr_t *c, cr_pmode_t m) { cr_set_perform_mode_ex(c, CR_PF_CHORD, m); }
+void cr_set_perform_restart(cr_t *c, int on) { c->pf_restart = (uint8_t)(on != 0); }
 
 /* Timing rephases in place; finite modes refresh from the held chord (design.md 17). */
 void cr_set_param_ex(cr_t *c, int part, cr_pmode_t m, cr_param_t p, int value)
@@ -1604,7 +1615,8 @@ void cr_set_param_ex(cr_t *c, int part, cr_pmode_t m, cr_param_t p, int value)
                 if (k->mode != m) continue;
                 if (p == CR_P_DIR || p == CR_P_RANGE) crx_build_clocked_seq(c, v, part);
                 else if (p == CR_P_DIV || p == CR_P_SWING || p == CR_P_RETRIG) crx_rephase_clocked(c, i, part);
-            } else if (crx_pf_on(c, part) && (int)m == crx_pf_mode(c, part)) {
+            } else if (c->pf_restart && crx_pf_on(c, part) && (int)m == crx_pf_mode(c, part)) {   /* (Next Chord: the
+                                                                 * strum sounding goes on; the next chord takes the value) */
                 if (part == CR_PF_CHORD) { crx_main_voice(c, i, 0); crx_main_voice(c, i, 1); }
                 else if (v->bass.live) { crx_bass_release(c, i); crx_bass_start(c, i); }
             }

@@ -483,6 +483,27 @@ int main(void)
         css_apply(&x);
         OK(c->eng_req == ENGI_QUAD && c->p[P_DIST] == 0 && cs.fx_amt[3] == 40 && bs->p[P_DIST] == 21 && cu_bdrive == 21,
            "drive: an older session (FX off, FM TONE on both parts): the chord sound's Drive 0 as it sounded, its send 40 kept; the bass sound's 21, and 21 the part's send");
+        /* Options > Perform Switch (the session's byte 66): captured, applied to the UI and the engine; 0 (an older
+         * record's) and a value out of range: Next Chord */
+        {
+            uint32_t ps = 0;
+            cs.perf_restart = 1;
+            css_capture(&y);
+            ps += y.perf_restart == 1u;
+            x.perf_restart = 1;
+            cs.perf_restart = 0;
+            cr.pf_restart = 0;
+            css_apply(&x);
+            ps += cs.perf_restart == 1u && cr.pf_restart == 1u;
+            x.perf_restart = 0;
+            css_apply(&x);
+            ps += !cs.perf_restart && !cr.pf_restart;
+            x.perf_restart = 7;
+            css_apply(&x);
+            ps += !cs.perf_restart && !cr.pf_restart;
+            x.perf_restart = 0;
+            OK(ps == 4u, "Perform Switch: Restart saved and applied to the engine; 0 (an older record) and 7: Next Chord (%u of 4)", (unsigned)ps);
+        }
         /* 3y270, the Filter's choice (tag 34, xfp[XP_FON]): 0.22's On (1) loads as All, Chord (2) and Bass (3) load
          * and are captured again, a value past Bass leaves what is there; with the Filter Off, a cutoff turned
          * switches it to All, and with Chord a cutoff turned keeps Chord */

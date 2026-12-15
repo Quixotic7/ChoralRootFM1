@@ -1152,6 +1152,7 @@ static void css_capture(cr_session_t *x)
     x->prog_hum = cs.prog_hum;
     x->prog_tr = cs.prog_tr;
     css_drum_get(&x->drum);
+    x->perf_restart = cs.perf_restart;             /* Options > Perform Switch */
     for (i = 0; i < (uint32_t)CR_PM_COUNT * 4u; i++)
         x->bpar[i / 4u][i % 4u] = CU_BPAR_SLOT[i / 4u][i % 4u] >= 0 ? cs.bpar[i / 4u][CU_BPAR_SLOT[i / 4u][i % 4u]] : 0;
 #if BOARD_SMK37
@@ -1203,6 +1204,8 @@ static void css_apply(const cr_session_t *x)
                                                     * takes the change) */
     smk_ut_off = (uint8_t)(x->smk_trs_off == 1u);  /* Options > TRS MIDI Out (0, an older record: On) */
 #endif
+    cs.perf_restart = (uint8_t)(x->perf_restart == 1u);   /* Options > Perform Switch (0, an older record: Next Chord) */
+    cr_set_perform_restart(&cr, cs.perf_restart);  /* (one byte: as css_perf_put's, the engine's own setter) */
     css_perf_put(x);                               /* the Bass Perform, the chord's Off */
     css_drum_put(x);                               /* the beat's preset and the drums (cu_loop_conf posts them) */
     cu.octave = x->octave;                         /* (cu_post_kbd follows: the split key's note moves with it) */
@@ -1708,6 +1711,8 @@ static void crs_reinit(void)
     cs.bass_sound = 0;                             /* ALGORITHM at OFF: the bass off */
     cs.bass_on = 0;
     cs.loop_rate = CRL_RATE_1;                     /* the loop's Rate: x1 */
+    cs.perf_restart = 0;                           /* Options > Perform Switch: Next Chord */
+    cr_set_perform_restart(&cr, 0);
     css_perf_put(NULL);                            /* the bass's Perform Off, its defaults; the chord's on */
     css_drum_put(NULL);                            /* the beat: Metronome, the drums' defaults */
     cu_prog_apply(0, 0, 0, 0, 0, 0);                  /* the progressions: Keyboard as the block says, the defaults */

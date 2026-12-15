@@ -455,7 +455,11 @@ typedef struct {
                                          * 3y304's version 3; bytes 26..65): ver
                                          * CSS_DRUM_VERSION when stored, 0 in every older record (the defaults:
                                          * Metronome, as before the drums) */
-    uint8_t rsv[2];
+    uint8_t perf_restart;               /* Options > Perform Switch (cr_engine.h cr_set_perform_restart): 0 Next Chord (the
+                                         * default: every older record, the old reserve's first byte, 0), 1 Restart (a
+                                         * switch of Perform starts the sounding chord again, as before it). An older
+                                         * firmware never reads it. Byte 66; kept by the global save, as Pedal */
+    uint8_t rsv[1];
     css_fx_t fx;                        /* (rsv_fx[4] after it until the routing (issue 21): its entry took it) */
     css_part_t part[2];                 /* chord, bass */
     /* Chord and Bass Perform (0.34, GitHub issue 41), bytes 964 .. 1005 of the old end reserve (0 in every older
