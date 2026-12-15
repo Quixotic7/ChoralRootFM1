@@ -8,6 +8,25 @@
   },
   "releases": [
     {
+      "version": "0.47",
+      "date": "2026-12-15",
+      "tag": "v0.47",
+      "sha256": "8d23af9e0c6634058ded1cf74c8d22cd2b593894f3962ff1c503b0262069a2b1",
+      "sha256_1core": "1f3e003c5e7a28a957961a14c16b05b611954041aa031169071e51fdb9da71ad",
+      "title": "Switch Strum without replaying the chord; the drums' Drive and Filter fixed",
+      "bullets": [
+        "A PERF tap, another mode or a turn of a Strum knob no longer strikes the chord you hold again: it keeps ringing, and the next chord plays the new way.",
+        "An arpeggio or a pattern still starts and stops at once. Options > Perform Switch: Restart brings back the old way.",
+        "Each drum's Drive and Filter on the Mix pages work again (they did nothing since 0.41; GitHub issue 65).",
+        "Bluetooth MIDI links to a CME WIDI hold at a distance (contributed by geekbleek, GitHub pull request 77).",
+        "Your settings, sounds, loops, progressions and favorites come through the update."
+      ],
+      "notes": [
+        "A beat whose drums' Drive or Filter you had set now sounds the way you set it, so it can sound different.",
+        "The Single core package is the same firmware on one core."
+      ]
+    },
+    {
       "version": "0.46",
       "date": "2026-11-23",
       "tag": "v0.46",
@@ -23,7 +42,15 @@
       "notes": [
         "The changes are ChoralRoot's in RemoteFM1 on the Ableton Move; the FM-1 firmware is 0.45's with a new version.",
         "The Single core package is the same firmware on one core."
-      ]
+      ],
+      "going_back": {
+        "short": "0.46 stores everything the same way, so your settings, sounds, loops, progressions and favorites stay.",
+        "points": [
+          "A PERF tap, a mode picked or a Strum knob turned strikes the chord you hold again.",
+          "The drums' Drive and Filter do nothing again.",
+          "Options > Version reads ChoralRoot 0.46 again."
+        ]
+      }
     },
     {
       "version": "0.45",

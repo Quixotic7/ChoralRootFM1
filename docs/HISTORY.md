@@ -8966,3 +8966,13 @@ s_perfswitch (plain to Strum, Strum to plain, Strum off half way, Strum to Slop 
 to Strum, the Bass Perform, Restart; its Next Chord checks fail on the engine before the change) and the old "finite
 performance parameters refresh" check under Restart; cr_fm6_test.c the session byte's capture and apply;
 cr_settings_test.c its offset.
+
+3y329. **0.47 and 0.47-smk37: Perform Switch, the drums' Drive and Filter, a WIDI's range.** The owner, after playing
+3y328 on 5473E6AA ("Works as expected, merge and release new build"). 0.47 is main with 3y325 (issue 65), 3y326
+(PR #77; tried on an SMK-37 Elite by its author, not on an FM-1 here), 3y327 (the site's emulator retired) and 3y328.
+docs/releases/0.47.md; web/releases.json's 0.47 first (sha256 8d23af9e...a2b1, 1-core 1f3e003c...71ad) and 0.46's
+going-back note; web/releases-smk37.json's 0.47-smk37 (Pro 580f47a6...3d8e / 5274747d...5eca, Elite 51d2c55d...7b16 /
+4f904900...00a4, MKE-P37 b0f97178...3182 / 65bf66ae...d3a8); MANUAL.md's first line and "new in 0.47"; the dev
+version 0.47; SMK37.md for 0.47-smk37. FM-1 XIP 572,668 of 573,440; SMK-37 Pro and Elite 573,040, MKE-P37 573,024
+(400 spare). Both boards built twice (build.sh --release and hub_build.sh) to the same SHA256SUMS.
+`CR_VERSION=0.47 sh tests/run_all.sh`.

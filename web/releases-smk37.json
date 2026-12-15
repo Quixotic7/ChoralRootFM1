@@ -3,6 +3,36 @@
   "repo": "https://github.com/Quixotic7/ChoralRootFM1",
   "releases": [
     {
+      "version": "0.47-smk37",
+      "base": "0.47",
+      "date": "2026-12-15",
+      "tag": "v0.47-smk37",
+      "title": "0.47-smk37: switch Strum without replaying the chord",
+      "bullets": [
+        "A PERF tap, another mode or a turn of a Strum knob no longer strikes the chord you hold again; the next chord plays the new way (Options > Perform Switch: Restart for the old way).",
+        "Each drum's Drive and Filter on the Mix pages work again (GitHub issue 65).",
+        "Bluetooth MIDI links to a CME WIDI hold at a distance (GitHub pull request 77, tested on an SMK-37 Elite).",
+        "Updating keeps your sounds, loops, progressions, favourites and settings."
+      ],
+      "notes": [
+        "Community-tested builds: the maintainer has no SMK-37. Please report what you find on GitHub."
+      ],
+      "packages": {
+        "pro": {
+          "sha256": "580f47a6247ff7a1906553bf70cbfa3157288b84c842cbb3a0ad4e96ad5e3d8e",
+          "sha256_1core": "5274747df33ec655b98beda31d4ca3f21d3e870b0c14d80bda1aef0d62d25eca"
+        },
+        "elite": {
+          "sha256": "51d2c55d32a9314e36c15ae1ff30de71694ec86ec5a013c145eeda1007d53b16",
+          "sha256_1core": "4f904900c22e11b4507dee9507a5e2c4a34ebf5267cdc2850ee2d712249c00a4"
+        },
+        "mke": {
+          "sha256": "b0f97178d479ae3ccfcfcd04655b23522f0bdf16ac79af8f13c935f9ff2c3182",
+          "sha256_1core": "65bf66ae6224bc132fb6bf1ad199c9dd6e9754e4c6ea68d833c821d04be6d3a8"
+        }
+      }
+    },
+    {
       "version": "0.46-smk37",
       "base": "0.46",
       "date": "2026-11-23",
